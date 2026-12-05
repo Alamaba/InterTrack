@@ -16,6 +16,10 @@ use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\ValidationController;
 use Illuminate\Support\Facades\Route;
 
+// Adresses habituelles de Laravel, redirigées vers leurs équivalents français
+Route::redirect('/login', '/connexion');
+Route::redirect('/dashboard', '/');
+
 Route::middleware('guest')->group(function () {
     Route::get('/connexion', [AuthController::class, 'create'])->name('login');
     Route::post('/connexion', [AuthController::class, 'store']);

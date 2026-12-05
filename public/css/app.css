@@ -575,3 +575,20 @@ details.filters summary .grow{min-width:0}
 .entry .mark-back{margin-top:6px}
 .entry .mark-back{flex-wrap:wrap}
 .entry .mark-back select{flex:1 0 118px}
+
+/* Pages d'erreur */
+.oops{min-height:100vh;background:#10192b;color:#fff;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:28px;padding:clamp(20px,5vw,48px);position:relative;overflow:hidden;text-align:center}
+.oops::before,.oops::after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.oops::before{width:380px;height:380px;border:62px solid var(--sun);right:-170px;top:-170px;opacity:.9;animation:drift 9s ease-in-out infinite alternate}
+.oops::after{width:320px;height:320px;border:52px solid var(--sea);left:-190px;bottom:-190px;opacity:.35}
+.oops>*{position:relative;z-index:1}
+.oops .brand{align-self:flex-start}
+.oops .logo::after{background:#10192b}
+.oops-body{max-width:560px;display:flex;flex-direction:column;align-items:center;gap:10px;animation:rise .5s ease-out backwards}
+.oops-code{display:flex;align-items:center;justify-content:center;gap:.06em;font-family:var(--display);font-weight:700;font-size:clamp(6rem,24vw,12rem);line-height:1}
+.oops-ring{display:inline-block;width:.66em;height:.66em;border-radius:50%;border:.15em solid var(--sun);border-top-color:#ffb23d;animation:spin 8s linear infinite}
+.oops-text{color:#b9c1d6;max-width:44ch}
+.oops-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.oops .btn:not(.btn-primary){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff}
+.oops-foot{color:#8792ad;font-size:.84rem}
+html[data-theme=dark] .oops,html[data-theme=dark] .oops .logo::after{background:#080d19}
