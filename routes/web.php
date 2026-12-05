@@ -2,16 +2,19 @@
 
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\ScheduleController;
+use App\Http\Controllers\Admin\SecurityController as AdminSecurityController;
 use App\Http\Controllers\Admin\StructureController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartureController;
 use App\Http\Controllers\FollowUpController;
+use App\Http\Controllers\MfaChallengeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushController;
+use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\StatisticsController;
 use App\Http\Controllers\ValidationController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +26,8 @@ Route::redirect('/dashboard', '/');
 Route::middleware('guest')->group(function () {
     Route::get('/connexion', [AuthController::class, 'create'])->name('login');
     Route::post('/connexion', [AuthController::class, 'store']);
+    Route::get('/connexion/verification', [MfaChallengeController::class, 'create'])->name('mfa.challenge');
+    Route::post('/connexion/verification', [MfaChallengeController::class, 'store'])->middleware('throttle:20,1');
 });
 
 Route::middleware(['auth', 'active'])->group(function () {
@@ -30,7 +35,15 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
 
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::controller(SecurityController::class)->middleware('throttle:30,1')->group(function () {
+        Route::get('/mot-de-passe', 'forced')->name('password.forced');
+        Route::put('/mot-de-passe', 'updatePassword')->name('password.update');
+        Route::post('/profil/double-authentification', 'start')->name('mfa.start');
+        Route::get('/profil/double-authentification', 'setup')->name('mfa.setup');
+        Route::put('/profil/double-authentification', 'enable')->name('mfa.enable');
+        Route::delete('/profil/double-authentification', 'disable')->name('mfa.disable');
+        Route::post('/profil/codes-de-secours', 'renewCodes')->name('mfa.codes');
+    });
 
     Route::get('/photos/{user}', [PhotoController::class, 'show'])->name('photos.show');
     Route::post('/profil/photo', [PhotoController::class, 'store'])->name('photos.store');
@@ -76,6 +89,8 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', OverviewController::class)->name('overview');
+        Route::get('/journal', [AdminSecurityController::class, 'journal'])->name('journal');
+        Route::delete('/utilisateurs/{user}/double-authentification', [AdminSecurityController::class, 'resetMfa'])->name('users.reset-mfa');
 
         Route::controller(ScheduleController::class)->group(function () {
             Route::get('/horaires', 'index')->name('schedule.index');

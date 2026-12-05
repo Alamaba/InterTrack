@@ -2,14 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Support\Audit;
+use App\Support\StrongPassword;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    /** Échecs tolérés : par compte et adresse, puis tous comptes confondus pour une même adresse. */
+    private const PER_ACCOUNT = 5;
+
+    private const PER_ADDRESS = 25;
+
+    private const ADDRESS_WINDOW = 600;
+
     public function create()
     {
         return view('auth.login');
@@ -18,26 +29,67 @@ class AuthController extends Controller
     public function store(Request $request)
     {
         $credentials = $request->validate([
-            'username' => ['required', 'string'],
-            'password' => ['required', 'string'],
+            'username' => ['required', 'string', 'max:100'],
+            'password' => ['required', 'string', 'max:200'],
         ]);
 
-        $key = Str::lower($credentials['username']).'|'.$request->ip();
+        $key = 'login:'.Str::lower($credentials['username']).'|'.$request->ip();
+        $address = 'login-ip:'.$request->ip();
 
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages([
-                'username' => 'Trop de tentatives. Réessayez dans '.RateLimiter::availableIn($key).' secondes.',
-            ]);
+        foreach ([[$key, self::PER_ACCOUNT], [$address, self::PER_ADDRESS]] as [$limiter, $max]) {
+            if (RateLimiter::tooManyAttempts($limiter, $max)) {
+                throw ValidationException::withMessages([
+                    'username' => 'Trop de tentatives. Réessayez dans '.RateLimiter::availableIn($limiter).' secondes.',
+                ]);
+            }
         }
 
-        if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
+        $guard = Auth::guard('web');
+        $valid = $guard->validate($credentials + ['is_active' => true]);
+
+        if (! $valid) {
             RateLimiter::hit($key);
+            RateLimiter::hit($address, self::ADDRESS_WINDOW);
+            Audit::log('login_failed', null, name: $credentials['username']);
 
             throw ValidationException::withMessages(['username' => 'Identifiant ou mot de passe incorrect.']);
         }
 
         RateLimiter::clear($key);
+        $user = User::where('username', $credentials['username'])->firstOrFail();
+
+        // Un ancien mot de passe trop faible doit être remplacé.
+        $weak = Validator::make(
+            ['password' => $credentials['password']],
+            ['password' => StrongPassword::rules($user->username, $user->name)],
+        )->fails();
+
+        if ($weak && ! $user->must_change_password) {
+            $user->forceFill(['must_change_password' => true])->save();
+        }
+
+        if ($user->hasMfa()) {
+            // Pas encore connecté : le code de l'application est exigé.
+            $request->session()->regenerate();
+            $request->session()->put('mfa_pending', [
+                'user' => $user->id,
+                'remember' => $request->boolean('remember'),
+                'version' => $user->session_version,
+                'expires' => now()->addMinutes(5)->timestamp,
+            ]);
+
+            return redirect()->route('mfa.challenge');
+        }
+
+        return self::signIn($request, $user, $request->boolean('remember'));
+    }
+
+    public static function signIn(Request $request, User $user, bool $remember)
+    {
+        Auth::guard('web')->login($user, $remember);
         $request->session()->regenerate();
+        $request->session()->put('session_version', (int) $user->session_version);
+        Audit::log('login', $user->hasMfa() ? 'Avec double authentification' : null, $user);
 
         return redirect()->intended(route('dashboard'));
     }
@@ -49,7 +101,8 @@ class AuthController extends Controller
             $request->user()?->deletePushSubscription($endpoint);
         }
 
-        Auth::logout();
+        Audit::log('logout');
+        Auth::guard('web')->logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

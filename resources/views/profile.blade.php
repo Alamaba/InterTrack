@@ -3,8 +3,8 @@
 
 @section('content')
 @php $me = auth()->user(); @endphp
-<div class="hero"><div><div class="eyebrow">Mon compte</div><h1>{{ $me->name }}</h1><p>{{ $me->role->label() }} · {{ $me->affectation() }} · identifiant « {{ $me->username }} »</p></div></div>
-<div class="card row" style="max-width:520px;margin-bottom:18px;flex-wrap:nowrap;align-items:flex-start">
+<div class="hero"><div><div class="eyebrow">Mon compte et sécurité</div><h1>{{ $me->name }}</h1><p>{{ $me->role->label() }} · {{ $me->affectation() }} · identifiant « {{ $me->username }} »</p></div></div>
+<div class="card row" style="max-width:640px;margin-bottom:18px;flex-wrap:nowrap;align-items:flex-start">
     @include('partials.avatar', ['user' => $me, 'class' => 'huge'])
     <div class="stack grow" style="gap:10px">
         <h2>Photo de profil</h2>
@@ -17,15 +17,53 @@
     </div>
 </div>
 
-<form method="post" action="{{ route('profile.update') }}" class="card stack" style="max-width:520px">
+@if (session('recovery'))
+    <section class="card stack recovery" style="max-width:640px;margin-bottom:18px">
+        <div><div class="eyebrow">À conserver maintenant</div><h2>Vos codes de secours</h2></div>
+        <p class="muted">Chaque code remplace une fois celui de l'application si vous n'avez plus votre téléphone. <strong>Ils ne seront plus jamais affichés.</strong></p>
+        <ol class="codes">@foreach (session('recovery') as $code)<li>{{ $code }}</li>@endforeach</ol>
+        <div class="row"><button type="button" class="btn btn-dark" data-copy="{{ implode("\n", session('recovery')) }}">Copier les codes</button></div>
+    </section>
+@endif
+
+<section class="card stack" style="max-width:640px;margin-bottom:18px">
+    <div class="row between">
+        <h2>Double authentification</h2>
+        <span class="badge {{ $me->hasMfa() ? 'b-present' : 'b-neutral' }}">{{ $me->hasMfa() ? 'Activée' : 'Désactivée' }}</span>
+    </div>
+    @if (! $me->hasMfa())
+        <p class="muted">En plus du mot de passe, un code à 6 chiffres de Google Authenticator, Microsoft Authenticator ou d'une autre application sera demandé à la connexion.</p>
+        <form method="post" action="{{ route('mfa.start') }}" class="stack">
+            @csrf
+            @include('partials.password-field', ['name' => 'current_password', 'label' => 'Confirmez votre mot de passe', 'auto' => 'current-password', 'id' => 'mfa-pass'])
+            <div><button class="btn btn-primary">@include('partials.icon', ['name' => 'shield']) Configurer</button></div>
+        </form>
+    @else
+        <p class="muted">Activée le {{ $me->mfa_enabled_at->format('d/m/Y') }}. Codes de secours restants : <strong>{{ count($me->mfa_recovery_codes ?? []) }}</strong>.</p>
+        <details class="filters">
+            <summary>@include('partials.icon', ['name' => 'repeat']) Générer de nouveaux codes de secours</summary>
+            <form method="post" action="{{ route('mfa.codes') }}" class="stack">
+                @csrf
+                @include('partials.password-field', ['name' => 'current_password', 'label' => 'Mot de passe', 'auto' => 'current-password', 'id' => 'codes-pass'])
+                <div><button class="btn btn-dark">Générer</button></div>
+            </form>
+        </details>
+        <details class="filters">
+            <summary>@include('partials.icon', ['name' => 'close']) Désactiver</summary>
+            <form method="post" action="{{ route('mfa.disable') }}" class="stack" data-confirm="Désactiver la double authentification ?">
+                @csrf @method('DELETE')
+                @include('partials.password-field', ['name' => 'current_password', 'label' => 'Mot de passe', 'auto' => 'current-password', 'id' => 'off-pass'])
+                <div class="field"><label for="off-code">Code de l'application ou code de secours</label><input id="off-code" name="code" required maxlength="20" autocomplete="one-time-code"></div>
+                <div><button class="btn btn-danger">Désactiver</button></div>
+            </form>
+        </details>
+    @endif
+</section>
+
+<form method="post" action="{{ route('password.update') }}" class="card stack" style="max-width:640px">
     @csrf @method('PUT')
     <h2>Changer le mot de passe</h2>
-    @foreach (['current_password' => ['Mot de passe actuel', 'current-password'], 'password' => ['Nouveau mot de passe (8 caractères minimum)', 'new-password'], 'password_confirmation' => ['Confirmation', 'new-password']] as $name => [$label, $auto])
-        <div class="field">
-            <label for="{{ $name }}">{{ $label }}</label>
-            <div class="password"><input id="{{ $name }}" type="password" name="{{ $name }}" required autocomplete="{{ $auto }}"><button type="button" data-reveal>Afficher</button></div>
-        </div>
-    @endforeach
+    @include('partials.password-form')
     <button class="btn btn-primary btn-lg">Enregistrer</button>
 </form>
 @endsection

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Section;
 use App\Models\Service;
+use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -47,6 +48,7 @@ class StructureController extends Controller
     {
         $config = self::KINDS[$kind];
         $item = $config['model']::create($this->validated($request, $config));
+        Audit::log('structure', "Ajout : {$config['one']} « {$item->name} »");
 
         return back()->with('success', "« {$item->name} » a été créé.");
     }
@@ -76,6 +78,7 @@ class StructureController extends Controller
         }
 
         $item->update($data);
+        Audit::log('structure', "Modification : {$config['one']} « {$item->name} »");
 
         return redirect()->route('admin.structure.index', $kind)->with('success', 'Modification enregistrée.');
     }
@@ -90,6 +93,7 @@ class StructureController extends Controller
         }
 
         $item->delete();
+        Audit::log('structure', "Suppression : {$config['one']} « {$item->name} »");
 
         return back()->with('success', 'Élément supprimé.');
     }

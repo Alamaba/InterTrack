@@ -11,6 +11,8 @@ return [
     'exists' => 'La valeur choisie pour :attribute est invalide.',
     'enum' => 'La valeur choisie pour :attribute est invalide.',
     'regex' => 'Le format du champ :attribute est invalide (lettres sans accent, chiffres, point, tiret).',
+    'different' => 'Le nouveau :attribute doit être différent de l\'actuel.',
+    'password' => ['letters' => 'Le :attribute doit contenir des lettres.', 'numbers' => 'Le :attribute doit contenir des chiffres.'],
     'confirmed' => 'La confirmation du champ :attribute ne correspond pas.',
     'current_password' => 'Le mot de passe actuel est incorrect.',
     'max' => ['string' => 'Le champ :attribute ne doit pas dépasser :max caractères.', 'file' => 'Le fichier ne doit pas dépasser :max Ko.'],
@@ -21,7 +23,7 @@ return [
     'uploaded' => 'Le fichier est trop lourd ou n\'a pas pu être envoyé.',
     'in' => 'La valeur choisie pour :attribute est invalide.',
     'attributes' => [
-        'photo' => 'photo', 'minutes' => 'durée', 'extension_note' => 'raison',
+        'photo' => 'photo', 'code' => 'code', 'minutes' => 'durée', 'extension_note' => 'raison',
         'name' => 'nom', 'username' => 'identifiant', 'password' => 'mot de passe', 'current_password' => 'mot de passe actuel',
         'phone' => 'téléphone', 'role' => 'rôle', 'department_id' => 'département', 'service_id' => 'service', 'section_id' => 'section',
         'type' => 'type', 'destination' => 'lieu', 'reason' => 'motif', 'expected_return_at' => 'retour prévu', 'refusal_reason' => 'raison du refus',

@@ -89,7 +89,7 @@
                         @if ($departure->isManagedBy($me))
                             <form method="post" action="{{ route('departures.correct', $departure) }}" class="mark-back">
                                 @csrf
-                                <select name="time" aria-label="Heure réelle du retour" required>
+                                <select name="time" aria-label="Heure réelle du retour" data-grid required>
                                     <option value="">Heure réelle…</option>
                                     @for ($t = $departure->departed_at->copy()->ceilMinutes(15); $t <= $departure->closingTime(); $t->addMinutes(15))
                                         <option value="{{ $t->format('H:i') }}">{{ $t->format('H\hi') }}</option>

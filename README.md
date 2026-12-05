@@ -35,6 +35,7 @@ organisée par département, services et sections.
 | 📊 **Statistiques** | Par service, section, jour, personne et heure |
 | 🌙 **Mode sombre** | Suit l'appareil ou le choix de l'utilisateur |
 | 📱 **Mobile** | Interface adaptée, installable sur l'écran d'accueil |
+| 🛡️ **Double authentification** | Au choix de chacun, par QR code, avec codes de secours |
 | 🔒 **Confidentialité** | Le motif d'une sortie personnelle est réservé à l'intéressé et à ses chefs |
 
 ## 🖼️ Aperçu
@@ -92,6 +93,20 @@ Département          chef de département
 - Retour oublié : clôture automatique 30 minutes après la fin de journée, avec la mention **« Retour non confirmé »**, corrigeable par le chef.
 - Demande personnelle restée sans réponse à la fin de la journée : annulée.
 
+## 🛡️ Sécurité
+
+- Mot de passe : 10 caractères minimum, lettres et chiffres, mots courants et nom de l'utilisateur refusés.
+- Un mot de passe provisoire (attribué par l'administrateur) ou trop faible doit être remplacé à la connexion.
+- Changer ou réinitialiser un mot de passe ferme les autres sessions et annule « Rester connecté ».
+- Connexion limitée par compte (5 essais) et par adresse (25 essais en 10 minutes).
+- **Double authentification (MFA)** : activée depuis « Mon compte et sécurité » (icône clé), avec Google Authenticator, Microsoft Authenticator ou toute application TOTP. 8 codes de secours.
+- L'administrateur peut **réinitialiser le MFA** d'un compte (fiche du compte). Si l'administrateur lui-même a perdu son téléphone : `php artisan mfa:reset admin`.
+- **Journal** des connexions et des actions sensibles (menu administrateur), conservé un an.
+- En-têtes de sécurité (CSP, HSTS en HTTPS, anti-intégration, referrer).
+
+L'horloge du serveur doit être synchronisée (NTP), sinon les codes sont refusés.
+La clé `APP_KEY` chiffre les secrets MFA : sauvegardez-la et ne la changez pas.
+
 ## 🛠️ Installation (développement)
 
 **Prérequis :** PHP 8.3+ (`pdo_mysql`, `gd`, `openssl`, `curl`, `mbstring`), Composer, MySQL 8+.
@@ -121,7 +136,7 @@ Le script `demarrer.bat` la définit, puis lance l'application et la surveillanc
 
 ### Données de démonstration
 
-> ⚠️ Réservées au développement. Les mots de passe ci-dessous sont publics.
+> ⚠️ Réservées au développement. Les mots de passe ci-dessous sont publics et doivent être remplacés dès la première connexion.
 
 ```bash
 php artisan db:seed --class=DemoSeeder             # structure et comptes d'exemple

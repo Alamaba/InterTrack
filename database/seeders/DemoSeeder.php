@@ -13,6 +13,8 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         $this->call(DatabaseSeeder::class);
+        // Données d'essai uniquement ; à la connexion, ces mots de passe faibles devront être remplacés.
+        User::where('username', 'admin')->update(['must_change_password' => false]);
 
         $department = Department::firstOrCreate(['name' => 'Département Technique']);
         $this->user('chef.dep', 'Hassan Ali', Role::ChefDepartement, ['department_id' => $department->id]);

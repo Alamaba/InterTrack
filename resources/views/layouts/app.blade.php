@@ -17,6 +17,7 @@
             ['Sections', route('admin.structure.index', 'sections'), 'layers', request()->route('kind') === 'sections', 0],
             ['Comptes', route('admin.users.index'), 'users', request()->routeIs('admin.users.*'), 0],
             ['Horaires', route('admin.schedule.index'), 'clock', request()->routeIs('admin.schedule.*'), 0],
+            ['Journal', route('admin.journal'), 'shield', request()->routeIs('admin.journal'), 0],
         ];
     } else {
         $links = [['Présence', route('dashboard'), 'home', request()->routeIs('dashboard'), 0]];
@@ -37,7 +38,7 @@
             <a class="iconbtn bell" href="{{ route('notifications.index') }}" aria-label="Notifications">@include('partials.icon', ['name' => 'bell'])<span class="count" data-alert-count @if (! $alerts) hidden @endif>{{ $alerts }}</span></a>
         @endunless
         @include('partials.theme-toggle', ['compact' => true])
-        <a class="iconbtn" href="{{ route('profile.edit') }}" aria-label="Mot de passe">@include('partials.icon', ['name' => 'key'])</a>
+        <a class="iconbtn" href="{{ route('profile.edit') }}" aria-label="Mon compte et sécurité">@include('partials.icon', ['name' => 'key'])</a>
         <form method="post" action="{{ route('logout') }}">@csrf<input type="hidden" name="push_endpoint" data-push-endpoint><button class="iconbtn" aria-label="Se déconnecter">@include('partials.icon', ['name' => 'logout'])</button></form>
     </div>
 </header>
@@ -64,7 +65,7 @@
         <div class="me">
             @include('partials.avatar', ['class' => 'light'])
             <div class="grow"><strong>{{ $user->name }}</strong><span class="role">{{ $user->role->label() }}</span></div>
-            <a class="iconbtn" href="{{ route('profile.edit') }}" title="Mot de passe" aria-label="Mot de passe">@include('partials.icon', ['name' => 'key'])</a>
+            <a class="iconbtn" href="{{ route('profile.edit') }}" title="Mon compte et sécurité" aria-label="Mon compte et sécurité">@include('partials.icon', ['name' => 'key'])</a>
             <form method="post" action="{{ route('logout') }}">@csrf<input type="hidden" name="push_endpoint" data-push-endpoint><button class="iconbtn" title="Se déconnecter" aria-label="Se déconnecter">@include('partials.icon', ['name' => 'logout'])</button></form>
         </div>
     </aside>

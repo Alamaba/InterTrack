@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 
 class User extends Authenticatable
@@ -18,15 +19,20 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasPushSubscriptions, Notifiable;
 
-    protected $fillable = ['name', 'username', 'phone', 'role', 'department_id', 'service_id', 'section_id', 'is_active', 'password'];
+    protected $fillable = ['name', 'username', 'phone', 'role', 'department_id', 'service_id', 'section_id', 'is_active', 'password', 'must_change_password'];
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'mfa_secret', 'mfa_recovery_codes'];
 
     protected function casts(): array
     {
         return [
             'role' => Role::class,
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
+            'mfa_secret' => 'encrypted',
+            'mfa_recovery_codes' => 'encrypted:array',
+            'mfa_enabled_at' => 'datetime',
+            'mfa_last_step' => 'integer',
             'password' => 'hashed',
         ];
     }
@@ -71,6 +77,22 @@ class User extends Authenticatable
             Role::ChefDepartement => Service::where('department_id', $this->department_id)->pluck('id')->all(),
             default => $this->service_id ? [$this->service_id] : [],
         };
+    }
+
+    public function hasMfa(): bool
+    {
+        return $this->mfa_enabled_at !== null;
+    }
+
+    public function disableMfa(): void
+    {
+        $this->forceFill(['mfa_secret' => null, 'mfa_recovery_codes' => null, 'mfa_enabled_at' => null, 'mfa_last_step' => null])->save();
+    }
+
+    /** Ferme toutes les sessions ouvertes et annule les « Rester connecté ». */
+    public function revokeSessions(): void
+    {
+        $this->forceFill(['session_version' => $this->session_version + 1, 'remember_token' => Str::random(60)])->save();
     }
 
     public function photoUrl(): ?string

@@ -53,13 +53,36 @@
         <h2>Accès</h2>
         <div class="form-grid">
             <div class="field"><label for="username">Identifiant de connexion</label><input id="username" name="username" value="{{ old('username', $user->username) }}" required autocomplete="off"></div>
-            <div class="field"><label for="password">{{ $user->exists ? 'Nouveau mot de passe (vide = inchangé)' : 'Mot de passe (8 caractères minimum)' }}</label>
-                <div class="password"><input id="password" type="password" name="password" minlength="8" autocomplete="new-password" @required(! $user->exists)><button type="button" data-reveal>Afficher</button></div>
+            <div class="field"><label for="password">{{ $user->exists ? 'Nouveau mot de passe (vide = inchangé)' : 'Mot de passe provisoire' }}</label>
+                <div class="password"><input id="password" type="password" name="password" minlength="10" autocomplete="new-password" @required(! $user->exists)><button type="button" data-reveal>Afficher</button></div>
+                <div class="row">
+                    <button type="button" class="btn btn-sm" data-generate="password">@include('partials.icon', ['name' => 'repeat']) <span>Générer</span></button>
+                    <button type="button" class="btn btn-sm" data-copy-from="password" hidden>Copier</button>
+                </div>
+                <span class="muted small" data-generated role="status" hidden>Notez-le ou copiez-le avant d'enregistrer : il ne sera plus affiché.</span>
             </div>
         </div>
+        <span class="muted small">{{ \App\Support\StrongPassword::HINT }} L'utilisateur devra le remplacer à sa prochaine connexion.</span>
         <label class="switch"><input type="checkbox" name="is_active" value="1" @checked($errors->any() ? old('is_active') : $user->is_active)> Compte actif</label>
     </div></div>
 
     <div class="row"><button class="btn btn-primary btn-lg">Enregistrer</button><a class="btn btn-lg" href="{{ route('admin.users.index') }}">Retour</a></div>
 </form>
+
+@if ($user->exists)
+    <section class="card row between" style="max-width:880px;margin-top:18px">
+        <div class="grow">
+            <h2>Double authentification</h2>
+            <p class="muted small">{{ $user->hasMfa() ? 'Activée le '.$user->mfa_enabled_at->format('d/m/Y').'.' : 'Non configurée. L\'utilisateur l\'active depuis son profil.' }}</p>
+        </div>
+        @if ($user->hasMfa() && ! $user->is(auth()->user()))
+            <form method="post" action="{{ route('admin.users.reset-mfa', $user) }}" data-confirm="Réinitialiser la double authentification de {{ $user->name }} ? Ses sessions seront fermées.">
+                @csrf @method('DELETE')
+                <button class="btn btn-danger">@include('partials.icon', ['name' => 'repeat']) Réinitialiser le MFA</button>
+            </form>
+        @else
+            <span class="badge {{ $user->hasMfa() ? 'b-present' : 'b-neutral' }}">{{ $user->hasMfa() ? 'Activée' : 'Désactivée' }}</span>
+        @endif
+    </section>
+@endif
 @endsection

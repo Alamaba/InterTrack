@@ -29,7 +29,7 @@
                 <div class="row" style="flex-wrap:nowrap">@include('partials.avatar', ['user' => $user])<div><strong>{{ $user->name }}</strong><div class="muted small">{{ $user->username }}</div></div></div>
                 <div class="wide">{{ $user->role->label() }}</div>
                 <div class="wide">{{ $user->affectation() }}@if ($user->section)<div class="muted small">{{ $user->service?->name }}</div>@endif</div>
-                <div><span class="badge {{ $user->is_active ? 'b-present' : 'b-annule' }}">{{ $user->is_active ? 'Actif' : 'Désactivé' }}</span></div>
+                <div><span class="badge {{ $user->is_active ? 'b-present' : 'b-annule' }}">{{ $user->is_active ? 'Actif' : 'Désactivé' }}</span>@if ($user->hasMfa()) <span class="badge b-personnel" title="Double authentification">MFA</span>@endif</div>
                 <a class="btn btn-sm" href="{{ route('admin.users.edit', $user) }}">Modifier</a>
             </div>
         @endforeach

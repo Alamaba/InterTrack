@@ -148,7 +148,7 @@ class DepartureTest extends TestCase
         $this->post(route('admin.structure.store', 'sections'), ['name' => 'Suivi', 'service_id' => $service->id])->assertSessionHasNoErrors();
         $section = $service->sections()->firstOrFail();
 
-        $account = ['name' => 'Nouvel Agent', 'username' => 'nouveau', 'role' => 'agent', 'section_id' => $section->id, 'password' => 'secret123', 'is_active' => '1'];
+        $account = ['name' => 'Nouvel Agent', 'username' => 'nouveau', 'role' => 'agent', 'section_id' => $section->id, 'password' => 'Provisoire-8274', 'is_active' => '1'];
         $this->post(route('admin.users.store'), $account)->assertSessionHasNoErrors();
         $this->assertSame($department->id, $this->user('nouveau')->department_id);
 

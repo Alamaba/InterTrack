@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Holiday;
 use App\Models\WorkPeriod;
+use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -20,7 +21,8 @@ class ScheduleController extends Controller
 
     public function store(Request $request)
     {
-        WorkPeriod::create($this->validated($request, new WorkPeriod));
+        $period = WorkPeriod::create($this->validated($request, new WorkPeriod));
+        Audit::log('schedule', "Période ajoutée : {$period->name}");
 
         return back()->with('success', 'Période ajoutée.');
     }
@@ -28,6 +30,7 @@ class ScheduleController extends Controller
     public function update(Request $request, WorkPeriod $period)
     {
         $period->update($this->validated($request, $period));
+        Audit::log('schedule', "Horaires modifiés : {$period->name}");
 
         return back()->with('success', 'Horaires mis à jour.');
     }
@@ -36,6 +39,7 @@ class ScheduleController extends Controller
     {
         abort_if($period->is_default, 403, 'L\'horaire normal ne peut pas être supprimé.');
         $period->delete();
+        Audit::log('schedule', "Période supprimée : {$period->name}");
 
         return back()->with('success', 'Période supprimée.');
     }
@@ -52,6 +56,7 @@ class ScheduleController extends Controller
         }
 
         Holiday::create(['day' => $data['day'], 'name' => $data['holiday_name']]);
+        Audit::log('schedule', "Jour férié ajouté : {$data['day']}");
 
         return back()->with('success', 'Jour férié ajouté.');
     }
@@ -59,6 +64,7 @@ class ScheduleController extends Controller
     public function destroyHoliday(Holiday $holiday)
     {
         $holiday->delete();
+        Audit::log('schedule', "Jour férié retiré : {$holiday->day->format('Y-m-d')}");
 
         return back()->with('success', 'Jour férié retiré.');
     }

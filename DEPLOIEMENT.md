@@ -249,9 +249,10 @@ schtasks /query /tn "InterTrack" /v /fo list
 ## 12. Première configuration dans l'application
 
 1. Ouvrez `https://intertrack.mondomaine.com` et connectez-vous avec `admin` / `admin12345`.
-2. **Changez immédiatement le mot de passe** (icône en forme de clé).
-3. Menu **Horaires** : vérifiez l'horaire normal, ajoutez la période d'été et les jours fériés.
-4. Créez le département, les services, les sections, puis les comptes.
+2. L'application **impose un nouveau mot de passe** (10 caractères minimum, lettres et chiffres).
+3. Activez la **double authentification** (icône en forme de clé) et conservez les codes de secours en lieu sûr.
+4. Menu **Horaires** : vérifiez l'horaire normal, ajoutez la période d'été et les jours fériés.
+5. Créez le département, les services, les sections, puis les comptes.
 
 ## 13. Liste de vérification
 
@@ -262,6 +263,8 @@ schtasks /query /tn "InterTrack" /v /fo list
 - [ ] La tâche planifiée a un dernier résultat `0`.
 - [ ] Une photo de profil peut être envoyée.
 - [ ] Le mot de passe `admin12345` ne fonctionne plus.
+- [ ] La double authentification de l'administrateur est active.
+- [ ] L'horloge du serveur est synchronisée (`w32tm /query /status`) : les codes MFA en dépendent.
 
 Sur iPhone (iOS 16.4 ou plus), ajoutez d'abord l'application à l'écran d'accueil avant d'activer les notifications.
 
@@ -275,7 +278,7 @@ Sur iPhone (iOS 16.4 ou plus), ajoutez d'abord l'application à l'écran d'accue
 | `C:\inetpub\intertrack\.env` | Copie du fichier (contient les clés) |
 | `C:\inetpub\intertrack\storage\app\private` | Copie du dossier (photos) |
 
-Conservez ces sauvegardes dans un emplacement protégé.
+Conservez ces sauvegardes dans un emplacement protégé. Sans la clé `APP_KEY` du fichier `.env`, les doubles authentifications de la base sauvegardée sont inutilisables.
 
 ## 15. Mettre à jour l'application
 
@@ -314,6 +317,8 @@ Journaux de l'application : `C:\inetpub\intertrack\storage\logs\`.
 | Erreur « cURL error 60 » dans les journaux | `cacert.pem` manquant (étape 3) |
 | Retards jamais signalés application fermée | Tâche planifiée absente ou en erreur (étape 11) |
 | « Opcode handlers are unusable due to ASLR » | Dans `php.ini`, mettez `opcache.enable=0`, puis `iisreset` |
+| Codes MFA toujours refusés | Horloge du serveur ou du téléphone décalée : `w32tm /resync` |
+| Administrateur bloqué par le MFA (téléphone et codes perdus) | Sur le serveur : `php artisan mfa:reset admin` |
 | Heures décalées | Vérifiez `APP_TIMEZONE`, puis `php artisan optimize` |
 
 ---

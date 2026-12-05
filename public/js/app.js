@@ -258,6 +258,160 @@
         syncType();
     });
 
+    // Listes déroulantes aux couleurs de l'application. Le <select> reste dans la page :
+    // c'est lui qui est envoyé avec le formulaire, et il sert seul sur un navigateur ancien.
+    var dropdowns = 0;
+    function dropdown(select) {
+        if (!HTMLElement.prototype.hasOwnProperty('popover') || select.multiple) return;
+        var number = ++dropdowns;
+        var wrap = document.createElement('div'), button = document.createElement('button'), text = document.createElement('span');
+        var pop = document.createElement('div'), list = document.createElement('div'), search = null;
+        wrap.className = 'dd'; button.type = 'button'; button.className = 'dd-field'; text.className = 'dd-text';
+        pop.className = 'dd-pop'; pop.popover = 'auto'; pop.id = 'dd-' + number;
+        list.className = 'dd-list'; list.setAttribute('role', 'listbox');
+        // Heures et minutes : en grille, pour choisir sans long défilement.
+        if (select.closest('.frtime') || select.dataset.grid !== undefined) pop.classList.add('grid-list');
+
+        var name = select.getAttribute('aria-label') || '';
+        if (select.id) {
+            var label = document.querySelector('label[for="' + select.id + '"]');
+            if (label) name = label.textContent.trim();
+            button.id = select.id; select.removeAttribute('id');
+        }
+        button.setAttribute('aria-haspopup', 'listbox');
+        button.setAttribute('aria-expanded', 'false');
+        button.popoverTargetElement = pop;
+        list.setAttribute('aria-label', name);
+
+        select.before(wrap);
+        wrap.append(select, button, pop);
+        button.append(text);
+        select.classList.add('dd-native'); select.tabIndex = -1; select.setAttribute('aria-hidden', 'true');
+
+        var items = Array.prototype.map.call(select.options, function (source) {
+            var item = document.createElement('button');
+            item.type = 'button'; item.className = 'dd-item'; item.setAttribute('role', 'option'); item.tabIndex = -1;
+            item.dataset.value = source.value;
+            // « Service (Département) » : la précision passe sur une seconde ligne.
+            var parts = source.textContent.trim().match(/^(.+?)\s*\((.+)\)$/);
+            var main = document.createElement('span'); main.textContent = parts ? parts[1] : source.textContent.trim();
+            if (parts) { var note = document.createElement('small'); note.textContent = parts[2]; main.appendChild(note); }
+            item.appendChild(main);
+            if (source.value === '') item.classList.add('blank');
+            item.addEventListener('click', function () { choose(source.value); });
+            list.appendChild(item);
+            return item;
+        });
+
+        if (items.length > 10 && !pop.classList.contains('grid-list')) {
+            search = document.createElement('input');
+            search.type = 'search'; search.className = 'dd-search'; search.placeholder = 'Rechercher…';
+            search.setAttribute('aria-label', 'Rechercher dans la liste');
+            // La recherche ne fait pas partie du formulaire.
+            search.setAttribute('form', 'dd-none');
+            search.addEventListener('input', function () { filter(search.value); });
+            search.addEventListener('change', function (e) { e.stopPropagation(); });
+            pop.appendChild(search);
+        }
+        // Sur téléphone, le panneau rappelle ce que l'on choisit.
+        var title = document.createElement('strong'); title.className = 'dd-title'; title.textContent = name; title.setAttribute('aria-hidden', 'true');
+        pop.prepend(title);
+        var nothing = document.createElement('p'); nothing.className = 'dd-empty'; nothing.textContent = 'Aucun résultat'; nothing.hidden = true;
+        pop.append(list, nothing);
+
+        function visible() { return items.filter(function (i) { return !i.hidden; }); }
+        function filter(value) {
+            var needle = normalize(value.trim());
+            items.forEach(function (i) { i.hidden = normalize(i.textContent).indexOf(needle) === -1; });
+            nothing.hidden = visible().length > 0;
+        }
+        function render() {
+            var current = select.options[select.selectedIndex];
+            text.textContent = current ? current.textContent.trim() : '';
+            button.classList.toggle('blank', !current || current.value === '');
+            button.disabled = select.disabled;
+            if (name) button.setAttribute('aria-label', name + ' : ' + text.textContent);
+            items.forEach(function (i, index) { i.setAttribute('aria-selected', index === select.selectedIndex ? 'true' : 'false'); });
+        }
+        function choose(value) {
+            var changed = select.value !== value;
+            select.value = value;
+            pop.hidePopover();
+            button.focus();
+            if (!changed) return;
+            wrap.classList.remove('invalid');
+            select.dispatchEvent(new Event('input', { bubbles: true }));
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        // Suit aussi les valeurs posées par le script (durées proposées, « Refaire mon dernier départ »).
+        var native = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+        Object.defineProperty(select, 'value', {
+            configurable: true,
+            get: function () { return native.get.call(select); },
+            set: function (value) { native.set.call(select, value); render(); }
+        });
+        select.addEventListener('change', render);
+        select.addEventListener('invalid', function () { wrap.classList.add('invalid'); });
+
+        // Sous le champ, ou au-dessus s'il manque de la place. Sur téléphone, le CSS l'ancre en bas.
+        function place() {
+            pop.style.cssText = '';
+            if (window.matchMedia('(max-width:620px)').matches) return;
+            var box = button.getBoundingClientRect(), view = document.documentElement.clientWidth;
+            var width = Math.min(Math.max(box.width, pop.classList.contains('grid-list') ? 290 : 220), view - 24);
+            var below = window.innerHeight - box.bottom - 14, above = box.top - 14;
+            var up = below < Math.min(pop.scrollHeight, 300) && above > below;
+            pop.style.width = width + 'px';
+            pop.style.left = Math.max(12, Math.min(box.left, view - width - 12)) + 'px';
+            pop.style.maxHeight = Math.max(140, Math.min(340, up ? above : below)) + 'px';
+            if (up) { pop.style.bottom = (window.innerHeight - box.top + 6) + 'px'; pop.classList.add('up'); }
+            else { pop.style.top = (box.bottom + 6) + 'px'; pop.classList.remove('up'); }
+        }
+        pop.addEventListener('toggle', function () {
+            var open = pop.matches(':popover-open');
+            button.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (!open) return;
+            if (search) { search.value = ''; filter(''); }
+            place();
+            var current = items[select.selectedIndex] || items[0];
+            if (!current) return;
+            list.scrollTop = current.offsetTop - list.offsetTop - list.clientHeight / 2 + current.offsetHeight / 2;
+            current.focus({ preventScroll: true });
+        });
+        function follow(e) { if (pop.matches(':popover-open') && !pop.contains(e.target) && !window.matchMedia('(max-width:620px)').matches) pop.hidePopover(); }
+        window.addEventListener('scroll', follow, true);
+        window.addEventListener('resize', function () { if (pop.matches(':popover-open')) place(); });
+
+        button.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pop.showPopover(); }
+        });
+        var typed = '', timer;
+        pop.addEventListener('keydown', function (e) {
+            var shown = visible(), at = shown.indexOf(document.activeElement), next = null;
+            var columns = pop.classList.contains('grid-list') ? getComputedStyle(list).gridTemplateColumns.split(' ').length : 1;
+            if (e.key === 'Tab') { e.preventDefault(); pop.hidePopover(); button.focus(); return; }
+            if (e.key === 'ArrowDown') next = at < 0 ? 0 : at + columns;
+            else if (e.key === 'ArrowUp') next = at - columns;
+            else if (e.key === 'ArrowRight' && columns > 1) next = at + 1;
+            else if (e.key === 'ArrowLeft' && columns > 1) next = at - 1;
+            else if (e.key === 'Home' && e.target !== search) next = 0;
+            else if (e.key === 'End' && e.target !== search) next = shown.length - 1;
+            else if (e.key === 'Enter' && e.target === search) { e.preventDefault(); if (shown.length) shown[0].click(); return; }
+            else if (e.target !== search && e.key.length === 1 && e.key !== ' ') {
+                // Saisie directe : va à la première entrée qui commence ainsi.
+                typed += normalize(e.key); clearTimeout(timer); timer = setTimeout(function () { typed = ''; }, 700);
+                var match = shown.filter(function (i) { return normalize(i.textContent).indexOf(typed) === 0; })[0];
+                if (match) match.focus();
+                return;
+            }
+            if (next === null || !shown.length) return;
+            e.preventDefault();
+            shown[Math.max(0, Math.min(shown.length - 1, next))].focus();
+        });
+        render();
+    }
+    each('select', dropdown);
+
     // Compte à rebours des retours
     function duration(minutes) {
         if (minutes < 60) return minutes + ' min';
@@ -319,6 +473,14 @@
         syncRole();
     }
 
+    // Copier une clé ou des codes
+    each('[data-copy]', function (button) {
+        button.addEventListener('click', function () {
+            if (!navigator.clipboard) return;
+            navigator.clipboard.writeText(button.dataset.copy).then(function () { button.textContent = 'Copié ✓'; });
+        });
+    });
+
     // Afficher le mot de passe
     each('[data-reveal]', function (button) {
         button.addEventListener('click', function () {
@@ -328,12 +490,50 @@
         });
     });
 
+    // Mot de passe provisoire tiré au hasard, sans les caractères qui se confondent (0 et O, 1, l et I)
+    function randomIndex(length) {
+        var box = new Uint32Array(1), limit = Math.floor(4294967296 / length) * length;
+        do { window.crypto.getRandomValues(box); } while (box[0] >= limit);
+        return box[0] % length;
+    }
+    function newPassword(banned) {
+        var sets = ['ABCDEFGHJKMNPQRSTUVWXYZ', 'abcdefghjkmnpqrstuvwxyz', '23456789'], all = sets.join(''), value, plain;
+        do {
+            value = '';
+            for (var i = 0; i < 12; i++) value += (i && i % 4 === 0 ? '-' : '') + all[randomIndex(all.length)];
+            plain = value.toLowerCase();
+        } while (!sets.every(function (set) { return value.split('').some(function (c) { return set.indexOf(c) !== -1; }); })
+            || banned.some(function (part) { return plain.indexOf(part) !== -1; }));
+        return value;
+    }
+    each('[data-generate]', function (button) {
+        var form = button.form, input = document.getElementById(button.dataset.generate);
+        var copy = form.querySelector('[data-copy-from]'), note = form.querySelector('[data-generated]');
+        button.addEventListener('click', function () {
+            // Le mot de passe ne doit contenir ni le nom ni l'identifiant, comme l'exige le serveur.
+            var banned = (form.elements.username.value + ' ' + form.elements.name.value).toLowerCase().split(/\s+/)
+                .filter(function (part) { return part.length >= 4; });
+            input.value = newPassword(banned);
+            input.type = 'text';
+            input.parentElement.querySelector('[data-reveal]').textContent = 'Masquer';
+            button.querySelector('span').textContent = 'Un autre';
+            copy.textContent = 'Copier'; copy.hidden = false; note.hidden = false;
+        });
+        copy.addEventListener('click', function () {
+            function done() { copy.textContent = 'Copié ✓'; }
+            // Sans HTTPS, le presse-papiers moderne est indisponible : on copie la sélection.
+            function fallback() { input.type = 'text'; input.select(); if (document.execCommand('copy')) done(); }
+            if (navigator.clipboard) navigator.clipboard.writeText(input.value).then(done, fallback); else fallback();
+        });
+        input.addEventListener('input', function () { copy.hidden = !input.value; copy.textContent = 'Copier'; note.hidden = true; });
+    });
+
     each('.toast.ok', function (t) { setTimeout(function () { t.remove(); }, 5000); });
 
     // Actualisation du tableau de bord, jamais pendant une saisie
     if (document.querySelector('[data-autorefresh]')) {
         setInterval(function () {
-            var typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+            var typing = document.activeElement && (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.closest('.dd'));
             var filled = Array.prototype.some.call(document.querySelectorAll('[data-keep]'), function (i) { return i.value !== ''; });
             if (!document.hidden && !typing && !filled && state === 'all' && !document.querySelector('dialog[open]')) window.location.reload();
         }, 60000);

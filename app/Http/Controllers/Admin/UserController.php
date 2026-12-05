@@ -8,9 +8,10 @@ use App\Models\Department;
 use App\Models\Section;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\Audit;
+use App\Support\StrongPassword;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
@@ -34,7 +35,8 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
-        User::create($this->validated($request, new User));
+        $user = User::create($this->validated($request, new User) + ['must_change_password' => true]);
+        Audit::log('user_created', "{$user->username} ({$user->role->label()})");
 
         return redirect()->route('admin.users.index')->with('success', 'Compte créé.');
     }
@@ -54,7 +56,25 @@ class UserController extends Controller
 
         $user->fill($data);
         $mustClose = $user->isDirty(['role', 'section_id']) || ! $user->is_active;
+        $reset = isset($data['password']) && ! $user->is($request->user());
+
+        // Mot de passe attribué par l'administrateur : il devra être remplacé à la prochaine connexion.
+        if ($reset) {
+            $user->must_change_password = true;
+        }
+
+        $changes = array_keys(array_diff_key($user->getDirty(), ['password' => 1, 'must_change_password' => 1]));
         $user->save();
+
+        if (isset($data['password']) || ! $user->is_active) {
+            $user->revokeSessions();
+
+            if ($user->is($request->user())) {
+                $request->session()->put('session_version', (int) $user->session_version);
+            }
+        }
+
+        Audit::log('user_updated', $user->username.' : '.implode(', ', array_merge($changes, isset($data['password']) ? ['mot de passe'] : []) ?: ['aucun changement']));
 
         if ($mustClose) {
             $user->openDeparture()->first()?->close();
@@ -86,7 +106,7 @@ class UserController extends Controller
             'department_id' => [Rule::requiredIf($role === Role::ChefDepartement), 'nullable', 'exists:departments,id'],
             'service_id' => [Rule::requiredIf($role === Role::ChefService), 'nullable', 'exists:services,id'],
             'section_id' => [Rule::requiredIf($needsSection), 'nullable', 'exists:sections,id'],
-            'password' => [$user->exists ? 'nullable' : 'required', Password::min(8)],
+            'password' => [$user->exists ? 'nullable' : 'required', ...StrongPassword::rules($request->input('username'), $request->input('name'))],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');

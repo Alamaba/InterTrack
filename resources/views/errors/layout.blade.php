@@ -6,13 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>@yield('code') · {{ config('app.name') }}</title>
-    <script>
-        (function () {
-            var saved = null;
-            try { saved = localStorage.getItem('theme'); } catch (e) {}
-            document.documentElement.dataset.theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        })();
-    </script>
+    <script src="{{ asset('js/theme.js') }}?v=1"></script>
     <link rel="icon" href="{{ asset('favicon.ico') }}?v=2">
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=errors">
 </head>
@@ -29,7 +23,7 @@
                     @yield('actions')
                 @else
                     <a class="btn btn-primary btn-lg" href="{{ url('/') }}">Retour à l'accueil</a>
-                    <button type="button" class="btn btn-ghost btn-lg" onclick="history.back()">Page précédente</button>
+                    <button type="button" class="btn btn-ghost btn-lg" data-back>Page précédente</button>
                 @endif
             </div>
         </div>

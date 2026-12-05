@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Administrateur',
             'role' => Role::Admin,
             'password' => 'admin12345',
+            'must_change_password' => true,
         ]);
     }
 }

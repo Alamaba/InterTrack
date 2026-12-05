@@ -10,7 +10,7 @@
     @endunless
     @foreach (['opens' => ['Début', '08:00'], 'closes' => ['Fin', '14:45'], 'break_starts' => ['Début de pause', null], 'break_ends' => ['Fin de pause', null]] as $field => [$label, $fallback])
         <div class="field"><label for="{{ $field }}-{{ $uid }}">{{ $label }}</label>
-            <select id="{{ $field }}-{{ $uid }}" name="{{ $field }}">
+            <select id="{{ $field }}-{{ $uid }}" name="{{ $field }}" data-grid>
                 @if (str_starts_with($field, 'break'))<option value="">Sans pause</option>@endif
                 @foreach ($times as $time)<option value="{{ $time }}" @selected(($period->exists ? $period->{$field} : $fallback) === $time)>{{ \App\Models\WorkPeriod::label($time) }}</option>@endforeach
             </select>
