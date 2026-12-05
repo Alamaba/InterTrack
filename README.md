@@ -1,0 +1,185 @@
+<div align="center">
+
+<img src="public/favicon-192.png" width="88" alt="Logo InterTrack">
+
+# InterTrack
+
+**Qui est parti, où et jusqu'à quand.**
+
+Application de gestion des interventions et des sorties du personnel,<br>
+organisée par département, services et sections.
+
+![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8%2B-4479A1?logo=mysql&logoColor=white)
+![Web Push](https://img.shields.io/badge/Web%20Push-activ%C3%A9-0E9F8A)
+![Interface](https://img.shields.io/badge/Interface-fran%C3%A7ais-FF6A3D)
+
+[Fonctionnalités](#-fonctionnalités) · [Rôles](#-rôles-et-règles) · [Installation](#-installation-développement) · [Production](#-mise-en-production)
+
+<img src="docs/screenshots/tableau-de-bord.png" width="900" alt="Tableau de bord d'un chef de service">
+
+</div>
+
+---
+
+## ✨ Fonctionnalités
+
+| | |
+|---|---|
+| 🧭 **Présence en direct** | Qui est présent, dehors ou en retard, par section, avec compte à rebours |
+| 🚀 **Départ en quelques clics** | Motifs suggérés, lieux récents, « Refaire mon dernier départ » |
+| ✅ **Validation** | Les sorties personnelles sont approuvées par un chef, ainsi que leurs prolongations |
+| 🕗 **Horaires de travail** | Pause, week-end, jours fériés et horaire d'été pris en compte |
+| 🔔 **Notifications** | Dans l'application et en push, même application fermée |
+| 📊 **Statistiques** | Par service, section, jour, personne et heure |
+| 🌙 **Mode sombre** | Suit l'appareil ou le choix de l'utilisateur |
+| 📱 **Mobile** | Interface adaptée, installable sur l'écran d'accueil |
+| 🔒 **Confidentialité** | Le motif d'une sortie personnelle est réservé à l'intéressé et à ses chefs |
+
+## 🖼️ Aperçu
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/connexion.png" alt="Page de connexion"><p align="center"><sub>Connexion</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/nouveau-depart.png" alt="Fenêtre de nouveau départ"><p align="center"><sub>Signaler un départ</sub></p></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/statistiques.png" alt="Statistiques"><p align="center"><sub>Statistiques des chefs</sub></p></td>
+    <td><img src="docs/screenshots/mode-sombre.png" alt="Mode sombre"><p align="center"><sub>Mode sombre</sub></p></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/mobile.png" width="260" alt="Version mobile">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/mobile-sombre.png" width="260" alt="Version mobile en mode sombre">
+</p>
+
+<sub>Les noms et les données des captures sont fictifs.</sub>
+
+## 👥 Rôles et règles
+
+```text
+Département          chef de département
+ └── Service         chef de service
+      └── Section    chef de section
+           └──       agents
+```
+
+| Rôle | Signale ses départs | Valide | Voit | Statistiques |
+|---|:---:|:---:|---|---|
+| Administrateur | — | — | Structure, comptes, horaires | — |
+| Chef de département | — | — | Tous les services de son département | Département, par service puis section |
+| Chef de service | — | ✅ | Son service | Son service |
+| Chef de section | ✅ | ✅ (ses agents) | Son service | Sa section |
+| Agent | ✅ | — | Son service | — |
+
+### Départs
+
+- **Professionnel :** visible immédiatement ; les chefs sont alertés.
+- **Personnel :** validé par le chef de section (pour ses agents) ou le chef de service. Les collègues voient seulement « Personnel ».
+- Une demande en attente ou refusée n'est pas visible par les collègues.
+- **Prolongation** (+30 min, +1 h, +2 h) : immédiate pour un départ professionnel, soumise à validation pour un départ personnel.
+- **Retour :** confirmé par l'intéressé, ou saisi par son chef (son nom reste dans l'historique).
+
+### Horaires de travail
+
+- Du dimanche au jeudi, de 8h00 à 16h45, avec une pause de 12h00 à 14h00.
+- L'administrateur peut modifier cet horaire, ajouter des périodes (été) et saisir les jours fériés.
+- Les départs ne sont possibles que pendant la journée, avec retour le jour même.
+- Les retards et le temps à l'extérieur ne comptent que les heures de travail.
+- Retour oublié : clôture automatique 30 minutes après la fin de journée, avec la mention **« Retour non confirmé »**, corrigeable par le chef.
+- Demande personnelle restée sans réponse à la fin de la journée : annulée.
+
+## 🛠️ Installation (développement)
+
+**Prérequis :** PHP 8.3+ (`pdo_mysql`, `gd`, `openssl`, `curl`, `mbstring`), Composer, MySQL 8+.
+
+```bash
+git clone https://github.com/Alamaba/InterTrack.git
+cd InterTrack
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+Créez la base MySQL, renseignez `DB_DATABASE`, `DB_USERNAME` et `DB_PASSWORD` dans `.env`, puis :
+
+```bash
+php artisan webpush:vapid           # clés des notifications push
+php artisan migrate --seed          # crée le compte administrateur
+php artisan serve --port=8010
+```
+
+Ouvrez <http://localhost:8010>.
+
+### Sous Windows
+
+PHP a besoin de la variable `OPENSSL_CONF` (par exemple `C:\php\extras\ssl\openssl.cnf`) pour les notifications push.
+Le script `demarrer.bat` la définit, puis lance l'application et la surveillance des retards. Adaptez le chemin si PHP est installé ailleurs.
+
+### Données de démonstration
+
+> ⚠️ Réservées au développement. Les mots de passe ci-dessous sont publics.
+
+```bash
+php artisan db:seed --class=DemoSeeder             # structure et comptes d'exemple
+php artisan db:seed --class=HistorySeeder          # historique pour remplir les graphiques
+php artisan db:seed --class=HistoryCleanupSeeder   # retire uniquement cet historique
+```
+
+| Identifiant | Rôle | Mot de passe |
+|---|---|---|
+| `admin` | Administrateur | `admin12345` |
+| `chef.dep` | Chef de département | `demo12345` |
+| `chef.info` | Chef de service | `demo12345` |
+| `chef.reseau`, `chef.support` | Chefs de section | `demo12345` |
+| `ali`, `fatouma`, `idris`, `hodan` | Agents | `demo12345` |
+
+Repartir d'une base vide (**efface toutes les données**) : `php artisan migrate:fresh --seed`
+
+## 🔔 Notifications push
+
+Chaque utilisateur les active sur chaque appareil : page **Notifications**, bouton **Activer**, puis **Envoyer un test**.
+
+- HTTPS obligatoire en production (seul `localhost` s'en passe).
+- Le serveur doit pouvoir joindre les services de push en HTTPS.
+- Les retards sont détectés application fermée grâce au planificateur : `php artisan schedule:work` en développement.
+- iPhone (iOS 16.4 ou plus) : ajouter d'abord l'application à l'écran d'accueil.
+
+## 🚢 Mise en production
+
+Guide complet pour **Windows Server avec IIS**, avec l'annexe réseau destinée au service sécurité : **[DEPLOIEMENT.md](DEPLOIEMENT.md)**.
+
+Points indispensables :
+
+- [ ] `APP_ENV=production` et `APP_DEBUG=false`
+- [ ] Mot de passe `admin` changé, aucune donnée de démonstration
+- [ ] Utilisateur MySQL dédié
+- [ ] HTTPS et `SESSION_SECURE_COOKIE=true`
+- [ ] Adresse de contact réelle dans `VAPID_SUBJECT`
+- [ ] `php artisan schedule:run` planifié chaque minute
+
+## 🧪 Tests
+
+```bash
+php artisan test
+```
+
+Les tests couvrent notamment les droits de validation, la confidentialité des motifs, les horaires de travail, les notifications et les statistiques.
+
+## 🧱 Technique
+
+| | |
+|---|---|
+| **Serveur** | Laravel 13, MySQL |
+| **Interface** | Blade, CSS et JavaScript sans étape de compilation |
+| **Push** | `laravel-notification-channels/webpush` et service worker |
+
+```text
+app/Support/WorkCalendar.php   horaires et calcul du temps travaillé
+app/Support/Alerts.php         qui prévenir, retards et oublis de retour
+app/Models/Departure.php       règles de visibilité et de validation
+public/css/app.css             thème clair, sombre et animations
+```

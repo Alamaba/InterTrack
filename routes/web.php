@@ -1,0 +1,97 @@
+<?php
+
+use App\Http\Controllers\Admin\OverviewController;
+use App\Http\Controllers\Admin\ScheduleController;
+use App\Http\Controllers\Admin\StructureController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartureController;
+use App\Http\Controllers\FollowUpController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PhotoController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PushController;
+use App\Http\Controllers\StatisticsController;
+use App\Http\Controllers\ValidationController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function () {
+    Route::get('/connexion', [AuthController::class, 'create'])->name('login');
+    Route::post('/connexion', [AuthController::class, 'store']);
+});
+
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::post('/deconnexion', [AuthController::class, 'destroy'])->name('logout');
+    Route::get('/', DashboardController::class)->name('dashboard');
+
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+
+    Route::get('/photos/{user}', [PhotoController::class, 'show'])->name('photos.show');
+    Route::post('/profil/photo', [PhotoController::class, 'store'])->name('photos.store');
+    Route::delete('/profil/photo', [PhotoController::class, 'destroy'])->name('photos.destroy');
+
+    Route::middleware('role:chef_departement,chef_service,chef_section,agent')->controller(NotificationController::class)
+        ->prefix('notifications')->name('notifications.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/nouvelles', 'poll')->name('poll');
+            Route::post('/tout-lire', 'readAll')->name('read-all');
+            Route::post('/{id}', 'open')->whereUuid('id')->name('open');
+        });
+
+    Route::middleware(['role:chef_departement,chef_service,chef_section,agent', 'throttle:30,1'])
+        ->controller(PushController::class)->prefix('push')->name('push.')->group(function () {
+            Route::post('/abonnement', 'store')->name('store');
+            Route::delete('/abonnement', 'destroy')->name('destroy');
+            Route::post('/test', 'test')->name('test');
+        });
+
+    Route::get('/historique', [DepartureController::class, 'index'])
+        ->middleware('role:chef_departement,chef_service,chef_section,agent')->name('departures.index');
+
+    Route::get('/statistiques', StatisticsController::class)
+        ->middleware('role:chef_departement,chef_service,chef_section')->name('statistics');
+
+    Route::middleware('role:agent,chef_section')->group(function () {
+        Route::get('/departs/nouveau', [DepartureController::class, 'create'])->name('departures.create');
+        Route::post('/departs', [DepartureController::class, 'store'])->name('departures.store');
+        Route::post('/departs/{departure}/retour', [DepartureController::class, 'comeBack'])->name('departures.return');
+        Route::post('/departs/{departure}/annuler', [DepartureController::class, 'cancel'])->name('departures.cancel');
+        Route::post('/departs/{departure}/prolonger', [FollowUpController::class, 'extend'])->name('departures.extend');
+    });
+
+    Route::middleware('role:chef_service,chef_section')->group(function () {
+        Route::get('/validations', [ValidationController::class, 'index'])->name('validations.index');
+        Route::post('/departs/{departure}/corriger-retour', [FollowUpController::class, 'correct'])->name('departures.correct');
+        Route::post('/departs/{departure}/retour-chef', [FollowUpController::class, 'markReturned'])->name('departures.mark-returned');
+        Route::post('/validations/{departure}/prolongation', [FollowUpController::class, 'decide'])->name('validations.extension');
+        Route::post('/validations/{departure}/approuver', [ValidationController::class, 'approve'])->name('validations.approve');
+        Route::post('/validations/{departure}/refuser', [ValidationController::class, 'refuse'])->name('validations.refuse');
+    });
+
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', OverviewController::class)->name('overview');
+
+        Route::controller(ScheduleController::class)->group(function () {
+            Route::get('/horaires', 'index')->name('schedule.index');
+            Route::post('/horaires', 'store')->name('schedule.store');
+            Route::put('/horaires/{period}', 'update')->name('schedule.update');
+            Route::delete('/horaires/{period}', 'destroy')->name('schedule.destroy');
+            Route::post('/jours-feries', 'storeHoliday')->name('holidays.store');
+            Route::delete('/jours-feries/{holiday}', 'destroyHoliday')->name('holidays.destroy');
+        });
+
+        Route::controller(StructureController::class)->prefix('structure/{kind}')->name('structure.')
+            ->where(['kind' => 'departements|services|sections'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{id}', 'edit')->whereNumber('id')->name('edit');
+                Route::put('/{id}', 'update')->whereNumber('id')->name('update');
+                Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+            });
+
+        Route::resource('utilisateurs', UserController::class)
+            ->parameters(['utilisateurs' => 'user'])->names('users')->except(['show', 'destroy']);
+    });
+});
