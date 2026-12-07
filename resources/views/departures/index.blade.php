@@ -11,7 +11,7 @@
 
 @if ($services->isNotEmpty())
     <div class="level" style="margin-bottom:10px">
-        <span class="level-name">Service</span>
+        <span class="level-name">{{ $services->contains('is_cell', true) ? 'Service ou cellule' : 'Service' }}</span>
         <div class="segmented">
             <a href="{{ route('departures.index', array_filter(\Illuminate\Support\Arr::except($filters, ['service', 'section']))) }}" @class(['active' => empty($filters['service'])])>Tout le département</a>
             @foreach ($services as $item)<a href="{{ route('departures.index', array_filter(['service' => $item->id] + \Illuminate\Support\Arr::except($filters, ['section']))) }}" @class(['active' => (int) ($filters['service'] ?? 0) === $item->id])>{{ $item->name }}</a>@endforeach
@@ -62,7 +62,7 @@
             <div @class(['entry', 'personnel' => $personal])>
                 <div class="who">
                     @include('partials.avatar', ['user' => $departure->user, 'class' => $personal ? 'perso' : 'out'])
-                    <div><strong>{{ $departure->user->name }}</strong><div class="muted small">{{ $departure->section->name }}</div></div>
+                    <div><strong>{{ $departure->user->name }}</strong><div class="muted small">{{ $departure->unitName() }}</div></div>
                 </div>
                 <div>
                     @if ($details)

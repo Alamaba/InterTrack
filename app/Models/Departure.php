@@ -65,19 +65,41 @@ class Departure extends Model
         return $minutes < 60 ? $minutes.' min' : intdiv($minutes, 60).' h'.($minutes % 60 ? ' '.($minutes % 60) : '');
     }
 
-    /** Chef pouvant agir sur ce départ : chef du service, ou chef de section pour ses agents. */
+    /** Section de l'intéressé ; à défaut, sa cellule. */
+    public function unitName(): string
+    {
+        return $this->section?->name ?? $this->service->name;
+    }
+
+    /** Chef ou intérimaire pouvant agir sur ce départ (jamais sur le sien). */
     public function isManagedBy(User $viewer): bool
     {
         if ($this->user_id === $viewer->id) {
             return false;
         }
 
-        return match ($viewer->role) {
-            Role::ChefService => $this->service_id === $viewer->service_id,
-            // Un chef de section n'agit que sur les agents de sa section.
-            Role::ChefSection => $this->section_id === $viewer->section_id && $this->user->role === Role::Agent,
-            default => false,
-        };
+        foreach ($viewer->authorities() as $authority) {
+            if ($this->isWithin($authority)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isWithin(array $authority): bool
+    {
+        return in_array($this->{$authority['column']}, $authority['ids'], true)
+            && (! $authority['role'] || $this->user->role === $authority['role'])
+            && (! $authority['since'] || $this->created_at >= $authority['since']);
+    }
+
+    /** La même condition, côté base de données. */
+    private static function within(Builder $query, array $authority): void
+    {
+        $query->whereIn($authority['column'], $authority['ids'])
+            ->when($authority['role'], fn (Builder $q, Role $role) => $q->whereHas('user', fn (Builder $u) => $u->where('role', $role)))
+            ->when($authority['since'], fn (Builder $q, $since) => $q->where('created_at', '>=', $since));
     }
 
     public function canDecideExtension(User $viewer): bool
@@ -132,9 +154,16 @@ class Departure extends Model
     /** Chefs ayant autorité sur ce départ : eux seuls voient les détails d'un départ personnel. */
     private function isSupervisedBy(User $viewer): bool
     {
+        // Un intérimaire voit les motifs de son périmètre, pour la seule durée de l'intérim.
+        foreach ($viewer->authorities() as $authority) {
+            if ($authority['since'] && $this->isWithin($authority)) {
+                return true;
+            }
+        }
+
         return match ($viewer->role) {
             Role::ChefDepartement => $this->service->department_id === $viewer->department_id,
-            Role::ChefService => $this->service_id === $viewer->service_id,
+            Role::ChefService, Role::Responsable => $this->service_id === $viewer->service_id,
             Role::ChefSection => $this->section_id === $viewer->section_id,
             default => false,
         };
@@ -156,8 +185,8 @@ class Departure extends Model
     {
         $query->whereIn('service_id', $viewer->visibleServiceIds());
 
-        // Les chefs de service et de département voient tous les statuts de leur périmètre.
-        if (in_array($viewer->role, [Role::ChefDepartement, Role::ChefService], true)) {
+        // Chefs de département, de service et responsables voient tous les statuts de leur périmètre.
+        if (in_array($viewer->role, [Role::ChefDepartement, Role::ChefService, Role::Responsable], true)) {
             return $query;
         }
 
@@ -167,6 +196,12 @@ class Departure extends Model
 
             if ($viewer->role === Role::ChefSection) {
                 $q->orWhere('section_id', $viewer->section_id);
+            }
+
+            foreach ($viewer->authorities() as $authority) {
+                if ($authority['since']) {
+                    $q->orWhere(fn (Builder $own) => self::within($own, $authority));
+                }
             }
         });
     }
@@ -178,12 +213,15 @@ class Departure extends Model
             ->where('status', DepartureStatus::EnAttente)
             ->orWhere(fn (Builder $e) => $e->where('status', DepartureStatus::EnCours)->whereNotNull('extension_requested')));
 
-        return match ($viewer->role) {
-            Role::ChefService => $query->where('service_id', $viewer->service_id),
-            Role::ChefSection => $query->where('section_id', $viewer->section_id)
-                ->whereHas('user', fn (Builder $u) => $u->where('role', Role::Agent)),
-            default => $query->whereRaw('1 = 0'),
-        };
+        $authorities = $viewer->authorities();
+
+        return $authorities === []
+            ? $query->whereRaw('1 = 0')
+            : $query->where(function (Builder $q) use ($authorities) {
+                foreach ($authorities as $authority) {
+                    $q->orWhere(fn (Builder $own) => self::within($own, $authority));
+                }
+            });
     }
 
     public function isLate(): bool

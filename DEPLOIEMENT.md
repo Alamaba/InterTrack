@@ -252,7 +252,7 @@ schtasks /query /tn "InterTrack" /v /fo list
 2. L'application **impose un nouveau mot de passe** (10 caractères minimum, lettres et chiffres).
 3. Activez la **double authentification** (icône en forme de clé) et conservez les codes de secours en lieu sûr.
 4. Menu **Horaires** : vérifiez l'horaire normal, ajoutez la période d'été et les jours fériés.
-5. Créez le département, les services, les sections, puis les comptes.
+5. Créez le département, les services, les sections et les éventuelles cellules (équipes rattachées directement au département), puis les comptes.
 
 ## 13. Liste de vérification
 

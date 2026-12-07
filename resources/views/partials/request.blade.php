@@ -3,7 +3,7 @@
     <div class="request-info">
         <div class="row" style="flex-wrap:nowrap">
             @include('partials.avatar', ['user' => $departure->user, 'class' => 'perso'])
-            <div class="grow"><strong>{{ $departure->user->name }}</strong><div class="muted small">{{ $departure->section->name }} · {{ $departure->created_at->diffForHumans() }}</div></div>
+            <div class="grow"><strong>{{ $departure->user->name }}</strong><div class="muted small">{{ $departure->unitName() }} · {{ $departure->created_at->diffForHumans() }}</div></div>
             <span class="badge {{ $extension ? 'b-personnel' : 'b-en_attente' }}">{{ $extension ? 'Prolongation' : 'Nouveau départ' }}</span>
         </div>
         <div class="quote">

@@ -7,7 +7,7 @@
 **Qui est parti, où et jusqu'à quand.**
 
 Application de gestion des interventions et des sorties du personnel,<br>
-organisée par département, services et sections.
+organisée par département, services, sections et cellules.
 
 ![PHP](https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white)
 ![Laravel](https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white)
@@ -63,26 +63,41 @@ organisée par département, services et sections.
 
 ```text
 Département          chef de département
- └── Service         chef de service
-      └── Section    chef de section
-           └──       agents
+ ├── Service         chef de service
+ │    └── Section    chef de section
+ │         └──       agents
+ └── Cellule         responsable de cellule
+      └──            agents
 ```
 
 | Rôle | Signale ses départs | Valide | Voit | Statistiques |
 |---|:---:|:---:|---|---|
 | Administrateur | — | — | Structure, comptes, horaires | — |
-| Chef de département | — | — | Tous les services de son département | Département, par service puis section |
+| Chef de département | — | ✅ (responsables de cellule) | Tous les services et cellules de son département | Département, par service ou cellule, puis section |
 | Chef de service | — | ✅ | Son service | Son service |
 | Chef de section | ✅ | ✅ (ses agents) | Son service | Sa section |
-| Agent | ✅ | — | Son service | — |
+| Responsable de cellule | ✅ | ✅ (ses agents) | Sa cellule | Sa cellule |
+| Agent | ✅ | — | Son service ou sa cellule | — |
 
 ### Départs
 
 - **Professionnel :** visible immédiatement ; les chefs sont alertés.
-- **Personnel :** validé par le chef de section (pour ses agents) ou le chef de service. Les collègues voient seulement « Personnel ».
+- **Personnel :** validé par le chef de section (pour ses agents) ou le chef de service ; dans une cellule, par le responsable pour ses agents et par le chef de département pour le responsable. Les collègues voient seulement « Personnel ».
 - Une demande en attente ou refusée n'est pas visible par les collègues.
 - **Prolongation** (+30 min, +1 h, +2 h) : immédiate pour un départ professionnel, soumise à validation pour un départ personnel.
 - **Retour :** confirmé par l'intéressé, ou saisi par son chef (son nom reste dans l'historique).
+
+### Intérim
+
+Pour une absence ou un congé, depuis le menu **Intérim** :
+
+| Chef absent | Qui assure | Désigné par |
+|---|---|---|
+| Chef de section | Un agent de sa section | Lui-même ou le chef de département |
+| Chef de service | Un chef de section du service | Lui-même ou le chef de département |
+| Responsable de cellule | Le chef de département, directement | Rien à désigner |
+
+L'intérimaire valide les demandes pendant la période indiquée, et le chef garde ses droits. Quand le chef de service est remplacé ou absent des comptes, le chef de département peut aussi valider les départs des chefs de section.
 
 ### Horaires de travail
 

@@ -34,7 +34,7 @@ class NotificationController extends Controller
         $route = $notification->data['route'];
 
         // Le rôle a pu changer depuis l'envoi : on évite une page interdite.
-        if ($route === 'validations.index' && ! $request->user()->role->canValidate()) {
+        if ($route === 'validations.index' && ! $request->user()->canValidate()) {
             $route = 'dashboard';
         }
 

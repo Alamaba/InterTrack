@@ -26,7 +26,7 @@ class DashboardController extends Controller
 
         $members = User::with(['section', 'openDeparture.service', 'openDeparture.user'])
             ->whereIn('service_id', $serviceIds)
-            ->whereIn('role', [Role::ChefSection, Role::Agent])
+            ->whereIn('role', [Role::ChefSection, Role::Responsable, Role::Agent])
             ->where('is_active', true)
             ->orderBy('name')
             ->get();
@@ -37,11 +37,13 @@ class DashboardController extends Controller
             ->values();
 
         $services = Service::with(['department', 'sections' => fn ($q) => $q->orderBy('name')])
-            ->whereIn('id', $serviceIds)->orderBy('name')->get();
+            ->whereIn('id', $serviceIds)->orderBy('is_cell')->orderBy('name')->get();
 
         return view('dashboard', [
             'me' => $me,
             'calendar' => WorkCalendar::get(),
+            'interim' => $me->interim(),
+            'deputies' => \App\Models\Interim::inForce()->pluck('user_id')->all(),
             'mine' => $me->role->canDeclare() ? $me->openDeparture()->first() : null,
             'members' => $members,
             'out' => $out,

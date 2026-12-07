@@ -5,9 +5,10 @@
 @php
     $help = [
         'admin' => 'Gère la structure et les comptes.',
-        'chef_departement' => 'Voit tous les services.',
+        'chef_departement' => 'Voit tout le département.',
         'chef_service' => 'Voit et valide son service.',
         'chef_section' => 'Se signale et valide sa section.',
+        'responsable' => 'Se signale et valide sa cellule.',
         'agent' => 'Signale ses départs.',
     ];
 @endphp
@@ -42,9 +43,22 @@
                 @foreach ($services as $service)<option value="{{ $service->id }}" @selected((int) old('service_id', $user->service_id) === $service->id)>{{ $service->name }} ({{ $service->department->name }})</option>@endforeach
             </select>
         </div>
-        <div class="field" data-roles="chef_section,agent"><label for="section_id">Section</label>
+        <div class="field" data-roles="chef_section"><label for="section_id">Section</label>
             <select id="section_id" name="section_id"><option value="">Choisir…</option>
                 @foreach ($sections as $section)<option value="{{ $section->id }}" @selected((int) old('section_id', $user->section_id) === $section->id)>{{ $section->name }} ({{ $section->service->name }})</option>@endforeach
+            </select>
+        </div>
+        <div class="field" data-roles="responsable"><label for="cell_id">Cellule</label>
+            <select id="cell_id" name="cell_id"><option value="">Choisir…</option>
+                @foreach ($cells as $cell)<option value="{{ $cell->id }}" @selected((int) old('cell_id', $user->service_id) === $cell->id)>{{ $cell->name }} ({{ $cell->department->name }})</option>@endforeach
+            </select>
+            @if ($cells->isEmpty())<span class="muted small">Aucune cellule : créez-en une dans le menu « Cellules ».</span>@endif
+        </div>
+        @php $unit = old('unit', $user->section_id ? 'section:'.$user->section_id : ($user->service_id ? 'cell:'.$user->service_id : '')); @endphp
+        <div class="field" data-roles="agent"><label for="unit">{{ $cells->isEmpty() ? 'Section' : 'Section ou cellule' }}</label>
+            <select id="unit" name="unit"><option value="">Choisir…</option>
+                @foreach ($sections as $section)<option value="section:{{ $section->id }}" @selected($unit === 'section:'.$section->id)>{{ $section->name }} ({{ $section->service->name }})</option>@endforeach
+                @foreach ($cells as $cell)<option value="cell:{{ $cell->id }}" @selected($unit === 'cell:'.$cell->id)>{{ $cell->name }} (Cellule · {{ $cell->department->name }})</option>@endforeach
             </select>
         </div>
     </div></div>

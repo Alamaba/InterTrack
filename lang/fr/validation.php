@@ -25,7 +25,7 @@ return [
     'attributes' => [
         'photo' => 'photo', 'code' => 'code', 'minutes' => 'durée', 'extension_note' => 'raison',
         'name' => 'nom', 'username' => 'identifiant', 'password' => 'mot de passe', 'current_password' => 'mot de passe actuel',
-        'phone' => 'téléphone', 'role' => 'rôle', 'department_id' => 'département', 'service_id' => 'service', 'section_id' => 'section',
+        'phone' => 'téléphone', 'role' => 'rôle', 'department_id' => 'département', 'service_id' => 'service', 'section_id' => 'section', 'cell_id' => 'cellule', 'user_id' => 'intérimaire', 'starts_on' => 'date de début', 'ends_on' => 'date de fin',
         'type' => 'type', 'destination' => 'lieu', 'reason' => 'motif', 'expected_return_at' => 'retour prévu', 'refusal_reason' => 'raison du refus',
     ],
 ];

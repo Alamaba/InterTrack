@@ -2,7 +2,7 @@
 @section('title', $config['title'])
 
 @section('content')
-@php $icon = ['departements' => 'building', 'services' => 'briefcase', 'sections' => 'layers'][$kind]; @endphp
+@php $icon = ['departements' => 'building', 'services' => 'briefcase', 'sections' => 'layers', 'cellules' => 'cell'][$kind]; @endphp
 <div class="hero"><div><div class="eyebrow">Organisation</div><h1>{{ $config['title'] }}</h1><p>{{ $items->count() }} élément{{ $items->count() > 1 ? 's' : '' }}</p></div></div>
 
 @if ($config['parent'] && $parents->isEmpty())
@@ -27,7 +27,7 @@
                     @if ($config['parent'])<div class="muted small">{{ $item->{$config['parent']['relation']}->name }}</div>@endif
                 </div>
                 <div class="row">
-                    @if ($kind === 'departements')<span class="badge b-neutral">{{ $item->services_count }} service(s)</span>@endif
+                    @if ($kind === 'departements')<span class="badge b-neutral">{{ $item->services_count }} service(s)</span>@if ($item->cells_count)<span class="badge b-neutral">{{ $item->cells_count }} cellule(s)</span>@endif @endif
                     @if ($kind === 'services')<span class="badge b-neutral">{{ $item->sections_count }} section(s)</span>@endif
                     <span class="badge b-present">{{ $item->users_count }} compte(s)</span>
                 </div>

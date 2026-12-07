@@ -3,7 +3,7 @@
 @section('body')
 @php
     $user = auth()->user();
-    $pending = $user->role->canValidate() ? \App\Models\Departure::pendingFor($user)->count() : 0;
+    $pending = $user->canValidate() ? \App\Models\Departure::pendingFor($user)->count() : 0;
     $calendar = \App\Support\WorkCalendar::get();
     $canLeave = $user->role->canDeclare() && $calendar->isOpen() && ! $user->openDeparture()->exists();
     $leaveDialog = $canLeave && ! request()->routeIs('departures.create');
@@ -15,17 +15,21 @@
             ['Départements', route('admin.structure.index', 'departements'), 'building', request()->route('kind') === 'departements', 0],
             ['Services', route('admin.structure.index', 'services'), 'briefcase', request()->route('kind') === 'services', 0],
             ['Sections', route('admin.structure.index', 'sections'), 'layers', request()->route('kind') === 'sections', 0],
+            ['Cellules', route('admin.structure.index', 'cellules'), 'cell', request()->route('kind') === 'cellules', 0],
             ['Comptes', route('admin.users.index'), 'users', request()->routeIs('admin.users.*'), 0],
             ['Horaires', route('admin.schedule.index'), 'clock', request()->routeIs('admin.schedule.*'), 0],
             ['Journal', route('admin.journal'), 'shield', request()->routeIs('admin.journal'), 0],
         ];
     } else {
         $links = [['Présence', route('dashboard'), 'home', request()->routeIs('dashboard'), 0]];
-        if ($user->role->canValidate()) {
+        if ($user->canValidate()) {
             $links[] = ['Validations', route('validations.index'), 'check', request()->routeIs('validations.*'), $pending];
         }
         if ($user->role !== \App\Enums\Role::Agent) {
             $links[] = ['Statistiques', route('statistics'), 'chart', request()->routeIs('statistics'), 0];
+        }
+        if (in_array($user->role->value, ['chef_departement', 'chef_service', 'chef_section'], true)) {
+            $links[] = ['Intérim', route('interim.index'), 'repeat', request()->routeIs('interim.*'), 0];
         }
         $links[] = ['Historique', route('departures.index'), 'clock', request()->routeIs('departures.index'), 0];
     }

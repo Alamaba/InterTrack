@@ -21,6 +21,12 @@
     </div>
 @endif
 
+@if ($interim)
+    <div class="notice info" style="margin-bottom:16px">
+        Vous assurez l'intérim du {{ $interim->position() }} jusqu'au {{ $interim->ends_on->translatedFormat('j F') }} inclus : les demandes à valider vous parviennent.
+    </div>
+@endif
+
 <section class="hero">
     <div>
         <div class="eyebrow">{{ now()->translatedFormat('l j F') }} · {{ $unit }}</div>
@@ -32,7 +38,7 @@
             <p style="margin-top:10px">{{ $next ? 'Reprise '.$next->translatedFormat('l j F \à H:i').'.' : 'Aucune reprise prévue.' }}</p>
         @elseif (! $mine)
             <span class="pill"><span class="dot"></span> Vous êtes au bureau</span>
-            <p style="margin-top:10px">Prévenez votre service avant de partir.</p>
+            <p style="margin-top:10px">Prévenez votre {{ $me->service?->is_cell ? 'cellule' : 'service' }} avant de partir.</p>
             <a class="btn btn-primary btn-lg" href="{{ route('departures.create') }}" data-open="leave">@include('partials.icon', ['name' => 'send']) Je pars</a>
         @elseif ($status === \App\Enums\DepartureStatus::EnAttente)
             <span class="pill"><span class="dot wait"></span> En attente de validation</span>
@@ -101,44 +107,23 @@
 
 <div class="empty" data-nomatch hidden><strong>Personne ne correspond</strong>Modifiez la recherche ou le filtre.</div>
 
-@foreach ($services as $service)
+@php [$cells, $plain] = $services->partition('is_cell'); @endphp
+@foreach ($plain as $service)
     @if ($services->count() > 1)<h3 style="margin:20px 0 12px">{{ $service->name }}</h3>@endif
     <div class="board">
         @forelse ($service->sections as $section)
-            @php
-                $team = $members->where('section_id', $section->id)->sortBy(fn ($u) => $u->role->value === 'chef_section' ? 0 : 1);
-                $in = $team->filter(fn ($u) => $u->openDeparture?->status !== \App\Enums\DepartureStatus::EnCours)->count();
-            @endphp
-            <div class="card team" data-team>
-                <header>
-                    <div class="row between"><h3>{{ $section->name }}</h3><span class="small muted"><strong>{{ $in }}</strong> / {{ $team->count() }} présents</span></div>
-                    <div class="bar"><i style="width: {{ $team->count() ? round($in / $team->count() * 100) : 0 }}%"></i></div>
-                </header>
-                @forelse ($team as $person)
-                    @php
-                        $current = $person->openDeparture?->status === \App\Enums\DepartureStatus::EnCours ? $person->openDeparture : null;
-                        $personal = $current?->type->value === 'personnel';
-                    @endphp
-                    <div class="person" data-person="{{ $person->name }}" data-state="{{ $current ? 'out' : 'in' }}">
-                        @include('partials.avatar', ['user' => $person, 'class' => 'presence'.($personal ? ' perso' : ($current ? ' out' : ''))])
-                        <div class="grow">
-                            <strong>{{ $person->name }}{{ $person->is($me) ? ' (vous)' : '' }}</strong>
-                            <div class="muted small">{{ $person->role->label() }}</div>
-                        </div>
-                        @if ($current)
-                            <span class="badge b-{{ $current->type->value }}">{{ $current->type->label() }} · {{ $current->expected_return_at->format('H:i') }}</span>
-                        @endif
-                        @if ($person->phone && ! $person->is($me))
-                            <a class="call" href="tel:{{ $person->phone }}" title="{{ $person->phone }}" aria-label="Appeler {{ $person->name }}">@include('partials.icon', ['name' => 'phone'])</a>
-                        @endif
-                    </div>
-                @empty
-                    <p class="muted small person">Aucun membre.</p>
-                @endforelse
-            </div>
+            @include('partials.team', ['title' => $section->name, 'team' => $members->where('section_id', $section->id)])
         @empty
             <div class="empty">Aucune section dans ce service.</div>
         @endforelse
     </div>
 @endforeach
+@if ($cells->isNotEmpty())
+    @if ($plain->isNotEmpty())<h3 style="margin:20px 0 12px">Cellules</h3>@endif
+    <div class="board">
+        @foreach ($cells as $cell)
+            @include('partials.team', ['title' => $cell->name, 'team' => $members->where('service_id', $cell->id)])
+        @endforeach
+    </div>
+@endif
 @endsection

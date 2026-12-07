@@ -10,7 +10,7 @@ use App\Support\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Gestion des départements, services et sections (même formulaire : un nom et un parent). */
+/** Gestion des départements, services, sections et cellules (même formulaire : un nom et un parent). */
 class StructureController extends Controller
 {
     private const KINDS = [
@@ -19,13 +19,18 @@ class StructureController extends Controller
             'parent' => null, 'children' => ['services', 'users'],
         ],
         'services' => [
-            'model' => Service::class, 'table' => 'services', 'title' => 'Services', 'one' => 'service',
+            'model' => Service::class, 'table' => 'services', 'title' => 'Services', 'one' => 'service', 'where' => ['is_cell' => false],
             'parent' => ['key' => 'department_id', 'model' => Department::class, 'relation' => 'department', 'label' => 'Département'],
             'children' => ['sections', 'users', 'departures'],
         ],
         'sections' => [
             'model' => Section::class, 'table' => 'sections', 'title' => 'Sections', 'one' => 'section',
-            'parent' => ['key' => 'service_id', 'model' => Service::class, 'relation' => 'service', 'label' => 'Service'],
+            'parent' => ['key' => 'service_id', 'model' => Service::class, 'relation' => 'service', 'label' => 'Service', 'where' => ['is_cell' => false]],
+            'children' => ['users', 'departures'],
+        ],
+        'cellules' => [
+            'model' => Service::class, 'table' => 'services', 'title' => 'Cellules', 'one' => 'cellule', 'where' => ['is_cell' => true],
+            'parent' => ['key' => 'department_id', 'model' => Department::class, 'relation' => 'department', 'label' => 'Département'],
             'children' => ['users', 'departures'],
         ],
     ];
@@ -34,9 +39,12 @@ class StructureController extends Controller
     {
         $config = self::KINDS[$kind];
 
-        $items = $config['model']::query()
+        $items = $this->query($config)
             ->when($config['parent'], fn ($q, $p) => $q->with($p['relation']))
-            ->withCount($config['children'])
+            // Les cellules sont comptées à part des services d'un département.
+            ->withCount($kind === 'departements'
+                ? ['services' => fn ($q) => $q->where('is_cell', false), 'services as cells_count' => fn ($q) => $q->where('is_cell', true), 'users']
+                : $config['children'])
             ->orderBy('name')->get();
 
         $parents = $this->parents($config);
@@ -47,16 +55,16 @@ class StructureController extends Controller
     public function store(Request $request, string $kind)
     {
         $config = self::KINDS[$kind];
-        $item = $config['model']::create($this->validated($request, $config));
+        $item = $config['model']::create($this->validated($request, $config) + ($config['where'] ?? []));
         Audit::log('structure', "Ajout : {$config['one']} « {$item->name} »");
 
-        return back()->with('success', "« {$item->name} » a été créé.");
+        return back()->with('success', "« {$item->name} » a été ".(in_array($config['one'], ['section', 'cellule'], true) ? 'créée.' : 'créé.'));
     }
 
     public function edit(string $kind, int $id)
     {
         $config = self::KINDS[$kind];
-        $item = $config['model']::findOrFail($id);
+        $item = $this->query($config)->findOrFail($id);
         $parents = $this->parents($config);
 
         return view('admin.structure-edit', compact('kind', 'config', 'item', 'parents'));
@@ -65,7 +73,7 @@ class StructureController extends Controller
     public function update(Request $request, string $kind, int $id)
     {
         $config = self::KINDS[$kind];
-        $item = $config['model']::findOrFail($id);
+        $item = $this->query($config)->findOrFail($id);
         $data = $this->validated($request, $config, $item->id);
 
         // Déplacer un élément occupé désynchroniserait les affectations et l'historique.
@@ -86,7 +94,7 @@ class StructureController extends Controller
     public function destroy(string $kind, int $id)
     {
         $config = self::KINDS[$kind];
-        $item = $config['model']::findOrFail($id);
+        $item = $this->query($config)->findOrFail($id);
 
         if ($this->isUsed($item, $config)) {
             return back()->with('error', 'Suppression impossible : des éléments, comptes ou départs y sont rattachés.');
@@ -110,7 +118,13 @@ class StructureController extends Controller
 
         if ($parent = $config['parent']) {
             $unique->where($parent['key'], (int) $request->input($parent['key']));
-            $rules[$parent['key']] = ['required', Rule::exists((new $parent['model'])->getTable(), 'id')];
+            $exists = Rule::exists((new $parent['model'])->getTable(), 'id');
+
+            foreach ($parent['where'] ?? [] as $column => $value) {
+                $exists->where($column, $value);
+            }
+
+            $rules[$parent['key']] = ['required', $exists];
         }
 
         $rules['name'] = ['required', 'string', 'max:120', $unique];
@@ -118,8 +132,16 @@ class StructureController extends Controller
         return $request->validate($rules);
     }
 
+    /** Services et cellules partagent la même table : chaque écran n'agit que sur les siens. */
+    private function query(array $config)
+    {
+        return $config['model']::query()->where($config['where'] ?? []);
+    }
+
     private function parents(array $config)
     {
-        return $config['parent'] ? $config['parent']['model']::orderBy('name')->get() : collect();
+        return $config['parent']
+            ? $config['parent']['model']::where($config['parent']['where'] ?? [])->orderBy('name')->get()
+            : collect();
     }
 }

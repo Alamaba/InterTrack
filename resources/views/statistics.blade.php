@@ -23,7 +23,7 @@
 
     @if ($services->isNotEmpty())
         <div class="level">
-            <span class="level-name">Service</span>
+            <span class="level-name">{{ $services->contains('is_cell', true) ? 'Service ou cellule' : 'Service' }}</span>
             <div class="segmented">
                 <a href="{{ $link(['service' => null, 'section' => null]) }}" @class(['active' => ! $service])>Tout le département</a>
                 @foreach ($services as $item)<a href="{{ $link(['service' => $item->id, 'section' => null]) }}" @class(['active' => $service === $item->id])>{{ $item->name }}</a>@endforeach
@@ -70,8 +70,10 @@
     </section>
 
     <div class="panels">
+        {{-- Une cellule n'a pas de sections : il n'y a rien à comparer. --}}
+        @if ($comparison->isNotEmpty())
         <section class="card">
-            <div class="chart-head"><div><h2>{{ $overview ? 'Par service' : 'Par section' }}</h2><div class="muted small">Nombre de départs</div></div>@include('partials.keys')</div>
+            <div class="chart-head"><div><h2>{{ $overview ? ($services->contains('is_cell', true) ? 'Par service et cellule' : 'Par service') : 'Par section' }}</h2><div class="muted small">Nombre de départs</div></div>@include('partials.keys')</div>
             @foreach ($comparison as $row)
                 <div class="hbar" tabindex="0" data-tip="{{ $row['label'] }}&#10;Professionnel : {{ $row['pro'] }}&#10;Personnel : {{ $row['perso'] }}">
                     <div class="name">{{ $row['label'] }}<small>{{ $row['sub'] }}</small></div>
@@ -83,6 +85,7 @@
                 </div>
             @endforeach
         </section>
+        @endif
 
         <section class="card">
             <div class="chart-head"><div><h2>Temps dehors par personne</h2><div class="muted small">Les {{ $people->count() }} cumuls les plus élevés</div></div>@include('partials.keys')</div>

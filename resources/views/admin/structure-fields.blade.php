@@ -1,5 +1,5 @@
 <div class="field">
-    <label for="name">Nom {{ $config['one'] === 'section' ? 'de la section' : 'du '.$config['one'] }}</label>
+    <label for="name">Nom {{ in_array($config['one'], ['section', 'cellule'], true) ? 'de la '.$config['one'] : 'du '.$config['one'] }}</label>
     <input id="name" name="name" value="{{ old('name', $item?->name) }}" required maxlength="120">
 </div>
 @if ($config['parent'])

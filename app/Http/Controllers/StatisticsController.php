@@ -23,7 +23,7 @@ class StatisticsController extends Controller
         \App\Support\Alerts::maintain();
         $me = $request->user();
 
-        // Périmètre : département, service, ou la seule section pour un chef de section.
+        // Périmètre : département, service, cellule, ou la seule section pour un chef de section.
         $all = Section::with('service')
             ->whereIn('service_id', $me->visibleServiceIds())
             ->when($me->role === Role::ChefSection, fn ($q) => $q->whereKey($me->section_id))
@@ -52,14 +52,16 @@ class StatisticsController extends Controller
         $days = (int) ($input['days'] ?? 30);
         $selected = isset($input['section']) ? (int) $input['section'] : null;
 
-        $ids = match (true) {
-            $selected !== null => [$selected],
-            $byDepartment && $service === null => $all->modelKeys(),
-            default => $sections->modelKeys(),
-        };
+        // Les cellules n'ont pas de sections : hors section choisie, on compte par service.
+        $section = $selected ?? ($me->role === Role::ChefSection ? $me->section_id : null);
+        $serviceIds = $service !== null ? [$service] : $me->visibleServiceIds();
+        $cells = $services->where('is_cell', true);
+        $ownCell = $me->role === Role::Responsable ? $me->service : null;
         $from = now()->startOfDay()->subDays($days - 1);
 
-        $scope = fn (): Builder => Departure::whereIn('section_id', $ids);
+        $scope = fn (): Builder => $section !== null
+            ? Departure::where('section_id', $section)
+            : Departure::whereIn('service_id', $serviceIds);
         $actual = fn (): Builder => $scope()->whereIn('status', DepartureStatus::publicOnes());
 
         $departures = $actual()->with('user')->where('departed_at', '>=', $from)->get();
@@ -85,8 +87,11 @@ class StatisticsController extends Controller
             'overview' => $byDepartment && $service === null,
             'scopeLabel' => match (true) {
                 $selected !== null => $sections->firstWhere('id', $selected)->name,
-                $byDepartment && $service !== null => $services->firstWhere('id', $service)->name.' · '.$sections->count().' section(s)',
-                $byDepartment => $me->department?->name.' · '.$services->count().' service(s)',
+                $byDepartment && $service !== null => $cells->firstWhere('id', $service)?->name
+                    ?? $services->firstWhere('id', $service)->name.' · '.$sections->count().' section(s)',
+                $byDepartment => $me->department?->name.' · '.($services->count() - $cells->count()).' service(s)'
+                    .($cells->count() ? ' · '.$cells->count().' cellule(s)' : ''),
+                $ownCell !== null => $ownCell->name,
                 $sections->count() === 1 => $sections->first()->name,
                 default => $sections->count().' sections suivies',
             },
@@ -105,11 +110,11 @@ class StatisticsController extends Controller
             ],
             'timeline' => $this->timeline($departures, $from, $days),
             'hours' => $this->hours($departures),
-            // Vue département : on compare les services ; sinon les sections.
+            // Vue département : on compare les services et cellules ; sinon les sections.
             'comparison' => ($byDepartment && $service === null
-                    ? $services->map(fn (Service $s) => ['label' => $s->name, 'sub' => $all->where('service_id', $s->id)->count().' section(s)']
+                    ? $services->map(fn (Service $s) => ['label' => $s->name, 'sub' => $s->is_cell ? 'Cellule' : $all->where('service_id', $s->id)->count().' section(s)']
                         + $this->split($departures->where('service_id', $s->id)))
-                    : $all->whereIn('id', $ids)->map(fn (Section $s) => ['label' => $s->name, 'sub' => $s->service->name]
+                    : ($section !== null ? $all->where('id', $section) : $sections)->map(fn (Section $s) => ['label' => $s->name, 'sub' => $s->service->name]
                         + $this->split($departures->where('section_id', $s->id))))
                 ->sortByDesc(fn (array $row) => $row['pro'] + $row['perso'])->values(),
             'people' => $departures->groupBy('user_id')

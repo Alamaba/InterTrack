@@ -24,6 +24,7 @@ class Audit
         'user_updated' => 'Compte modifié',
         'structure' => 'Organisation modifiée',
         'schedule' => 'Horaires modifiés',
+        'interim' => 'Intérim',
     ];
 
     public static function log(string $action, ?string $details = null, ?User $actor = null, ?string $name = null): void

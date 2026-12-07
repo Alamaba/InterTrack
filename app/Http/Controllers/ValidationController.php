@@ -13,6 +13,7 @@ class ValidationController extends Controller
     public function index(Request $request)
     {
         $me = $request->user();
+        abort_unless($me->canValidate(), 403);
 
         return view('validations', [
             'pending' => Departure::pendingFor($me)->with(['user', 'service', 'section'])->oldest()->get(),

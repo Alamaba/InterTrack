@@ -5,6 +5,8 @@ namespace App\Support;
 use App\Enums\DepartureStatus;
 use App\Enums\Role;
 use App\Models\Departure;
+use App\Models\Interim;
+use App\Models\Service;
 use App\Models\User;
 use App\Notifications\DepartureAlert;
 use Illuminate\Support\Collection;
@@ -13,26 +15,45 @@ use Illuminate\Support\Facades\Notification;
 /** Qui prévenir, et avec quel message. Les motifs ne figurent jamais dans les alertes. */
 class Alerts
 {
-    /** Chefs ayant autorité sur ce départ (hors intéressé). */
-    public static function chiefs(Departure $departure): Collection
+    /** Chefs et intérimaires à prévenir pour ce départ (hors intéressé). $decision : une réponse est attendue. */
+    public static function chiefs(Departure $departure, bool $decision = false): Collection
     {
-        $agent = $departure->user->role === Role::Agent;
+        $role = $departure->user->role;
+        $deputies = Interim::inForce()
+            ->filter(fn (Interim $i) => $i->section_id
+                ? $role === Role::Agent && $i->section_id === $departure->section_id
+                : $i->service_id === $departure->service_id)
+            ->pluck('user')
+            ->reject(fn (User $u) => $u->id === $departure->user_id);
 
-        return User::where('is_active', true)
+        // Le chef de département n'est sollicité pour l'équipe d'un autre que lorsqu'il peut devoir trancher.
+        $backup = $decision && (($role === Role::Agent && $departure->service->is_cell)
+            || ($role === Role::ChefSection && in_array($departure->service_id, Service::uncoveredIds($departure->service->department_id), true)));
+
+        $chiefs = User::where('is_active', true)
             ->whereKeyNot($departure->user_id)
-            ->where(function ($query) use ($departure, $agent) {
+            ->where(function ($query) use ($departure, $role, $backup) {
                 $query->where(fn ($q) => $q->where('role', Role::ChefService)->where('service_id', $departure->service_id));
 
-                if ($agent) {
-                    $query->orWhere(fn ($q) => $q->where('role', Role::ChefSection)->where('section_id', $departure->section_id));
+                // Un agent dépend de son chef de section, ou du responsable de sa cellule.
+                if ($role === Role::Agent) {
+                    $query->orWhere(fn ($q) => $departure->section_id
+                        ? $q->where('role', Role::ChefSection)->where('section_id', $departure->section_id)
+                        : $q->where('role', Role::Responsable)->where('service_id', $departure->service_id));
+                }
+
+                if ($role === Role::Responsable || $backup) {
+                    $query->orWhere(fn ($q) => $q->where('role', Role::ChefDepartement)->where('department_id', $departure->service->department_id));
                 }
             })->get();
+
+        return $chiefs->concat($deputies)->unique('id')->values();
     }
 
     public static function toChiefs(Departure $departure, string $title, string $body, string $route = 'validations.index', string $tone = 'info', ?User $except = null): void
     {
         // Celui qui vient d'agir n'a pas besoin d'en être averti.
-        $chiefs = self::chiefs($departure)->reject(fn (User $chief) => $except && $chief->is($except))->values();
+        $chiefs = self::chiefs($departure, $route === 'validations.index')->reject(fn (User $chief) => $except && $chief->is($except))->values();
         Notification::send($chiefs, new DepartureAlert($title, $body, $route, $tone));
         Push::send($chiefs, $title, $body);
     }

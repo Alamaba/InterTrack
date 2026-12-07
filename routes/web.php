@@ -9,6 +9,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartureController;
 use App\Http\Controllers\FollowUpController;
+use App\Http\Controllers\InterimController;
 use App\Http\Controllers\MfaChallengeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PhotoController;
@@ -49,7 +50,7 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/profil/photo', [PhotoController::class, 'store'])->name('photos.store');
     Route::delete('/profil/photo', [PhotoController::class, 'destroy'])->name('photos.destroy');
 
-    Route::middleware('role:chef_departement,chef_service,chef_section,agent')->controller(NotificationController::class)
+    Route::middleware('role:chef_departement,chef_service,chef_section,responsable,agent')->controller(NotificationController::class)
         ->prefix('notifications')->name('notifications.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/nouvelles', 'poll')->name('poll');
@@ -57,7 +58,7 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::post('/{id}', 'open')->whereUuid('id')->name('open');
         });
 
-    Route::middleware(['role:chef_departement,chef_service,chef_section,agent', 'throttle:30,1'])
+    Route::middleware(['role:chef_departement,chef_service,chef_section,responsable,agent', 'throttle:30,1'])
         ->controller(PushController::class)->prefix('push')->name('push.')->group(function () {
             Route::post('/abonnement', 'store')->name('store');
             Route::delete('/abonnement', 'destroy')->name('destroy');
@@ -65,12 +66,12 @@ Route::middleware(['auth', 'active'])->group(function () {
         });
 
     Route::get('/historique', [DepartureController::class, 'index'])
-        ->middleware('role:chef_departement,chef_service,chef_section,agent')->name('departures.index');
+        ->middleware('role:chef_departement,chef_service,chef_section,responsable,agent')->name('departures.index');
 
     Route::get('/statistiques', StatisticsController::class)
-        ->middleware('role:chef_departement,chef_service,chef_section')->name('statistics');
+        ->middleware('role:chef_departement,chef_service,chef_section,responsable')->name('statistics');
 
-    Route::middleware('role:agent,chef_section')->group(function () {
+    Route::middleware('role:agent,chef_section,responsable')->group(function () {
         Route::get('/departs/nouveau', [DepartureController::class, 'create'])->name('departures.create');
         Route::post('/departs', [DepartureController::class, 'store'])->name('departures.store');
         Route::post('/departs/{departure}/retour', [DepartureController::class, 'comeBack'])->name('departures.return');
@@ -78,7 +79,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/departs/{departure}/prolonger', [FollowUpController::class, 'extend'])->name('departures.extend');
     });
 
-    Route::middleware('role:chef_service,chef_section')->group(function () {
+    // Un agent peut assurer un intérim : les droits sur chaque départ sont vérifiés par Departure::isManagedBy().
+    Route::middleware('role:chef_departement,chef_service,chef_section,responsable,agent')->group(function () {
         Route::get('/validations', [ValidationController::class, 'index'])->name('validations.index');
         Route::post('/departs/{departure}/corriger-retour', [FollowUpController::class, 'correct'])->name('departures.correct');
         Route::post('/departs/{departure}/retour-chef', [FollowUpController::class, 'markReturned'])->name('departures.mark-returned');
@@ -86,6 +88,13 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/validations/{departure}/approuver', [ValidationController::class, 'approve'])->name('validations.approve');
         Route::post('/validations/{departure}/refuser', [ValidationController::class, 'refuse'])->name('validations.refuse');
     });
+
+    Route::middleware('role:chef_departement,chef_service,chef_section')->controller(InterimController::class)
+        ->prefix('interim')->name('interim.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::delete('/{interim}', 'destroy')->name('destroy');
+        });
 
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::get('/', OverviewController::class)->name('overview');
@@ -102,7 +111,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         });
 
         Route::controller(StructureController::class)->prefix('structure/{kind}')->name('structure.')
-            ->where(['kind' => 'departements|services|sections'])->group(function () {
+            ->where(['kind' => 'departements|services|sections|cellules'])->group(function () {
                 Route::get('/', 'index')->name('index');
                 Route::post('/', 'store')->name('store');
                 Route::get('/{id}', 'edit')->whereNumber('id')->name('edit');

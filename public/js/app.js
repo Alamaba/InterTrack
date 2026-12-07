@@ -106,7 +106,7 @@
             var b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.className = className || '';
             b.addEventListener('click', function (e) { e.stopPropagation(); action(); }); parent.appendChild(b); return b;
         }
-        function pick(value) { input.value = value; pop.hidden = true; label(); }
+        function pick(value) { input.value = value; pop.hidden = true; label(); input.dispatchEvent(new Event('change', { bubbles: true })); }
         function draw() {
             pop.textContent = '';
             var head = document.createElement('div'); head.className = 'cal-head'; pop.appendChild(head);
@@ -120,7 +120,9 @@
             var length = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
             for (var n = 1; n <= length; n++) {
                 (function (value, number) {
-                    add(grid, number, value === input.value ? 'chosen' : value === isoDay(new Date()) ? 'today' : '', function () { pick(value); });
+                    var day = add(grid, number, value === input.value ? 'chosen' : value === isoDay(new Date()) ? 'today' : '', function () { pick(value); });
+                    // Les jours antérieurs au minimum ne sont pas proposés.
+                    if (input.dataset.min && value < input.dataset.min) day.disabled = true;
                 })(isoDay(new Date(cursor.getFullYear(), cursor.getMonth(), n)), n);
             }
             add(pop, 'Effacer la date', 'cal-clear', function () { pick(''); });
@@ -135,9 +137,50 @@
         pop.addEventListener('click', function (e) { e.stopPropagation(); });
         document.addEventListener('click', function () { pop.hidden = true; });
         wrap.addEventListener('keydown', function (e) { if (e.key === 'Escape') pop.hidden = true; });
+        input.addEventListener('sync', label);
         label();
     }
     each('[data-fr-date]', frenchDate);
+
+    // Désignation d'un intérimaire : durées en un clic et résumé avant validation
+    each('[data-interim]', function (form) {
+        var from = form.querySelector('[name=starts_on]'), to = form.querySelector('[name=ends_on]');
+        var recap = form.querySelector('[data-recap]');
+        function date(value) { return new Date(value + 'T12:00'); }
+        function end(span) {
+            var d = date(from.value);
+            // La semaine de travail se termine le jeudi.
+            d.setDate(d.getDate() + (span === 'week' ? (4 - d.getDay() + 7) % 7 : Number(span)));
+            return isoDay(d);
+        }
+        function apply(span) {
+            if (!from.value) { from.value = form.dataset.today; from.dispatchEvent(new Event('sync')); }
+            to.value = end(span);
+            to.dispatchEvent(new Event('sync'));
+        }
+        function summary() {
+            each('[data-span]', function (b) { b.classList.toggle('active', !!from.value && to.value === end(b.dataset.span)); }, form);
+            var person = form.querySelector('[name=user_id]:checked');
+            var days = from.value && to.value ? Math.round((date(to.value) - date(from.value)) / 86400000) + 1 : 0;
+            recap.hidden = !person || days === 0;
+            if (recap.hidden) return;
+            recap.classList.toggle('wrong', days < 1);
+            recap.textContent = days < 1 ? 'La date de fin doit suivre la date de début.'
+                : person.dataset.name + ' assurera l\'intérim ' + (days === 1
+                    ? 'le ' + longDay.format(date(from.value))
+                    : 'du ' + longDay.format(date(from.value)) + ' au ' + longDay.format(date(to.value)) + ' (' + days + ' jours)') + '.';
+        }
+        form.addEventListener('click', function (e) {
+            var chip = e.target.closest('[data-span]');
+            if (chip) { apply(chip.dataset.span); summary(); }
+        });
+        form.addEventListener('change', summary);
+        // Une seule personne possible : elle est déjà choisie.
+        var people = form.querySelectorAll('[name=user_id]');
+        if (people.length === 1) people[0].checked = true;
+        if (!to.value) apply('week');
+        summary();
+    });
 
     // Alertes : interrogation régulière, message à l'écran et son
     (function () {

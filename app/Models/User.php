@@ -69,7 +69,55 @@ class User extends Authenticatable
         return $this->role === Role::Admin;
     }
 
-    /** Identifiants des services dont l'utilisateur voit l'activité. */
+    private ?array $authorities = null;
+
+    public function canValidate(): bool
+    {
+        return $this->authorities() !== [];
+    }
+
+    /** Intérim que l'utilisateur assure aujourd'hui, s'il y en a un. */
+    public function interim(): ?Interim
+    {
+        return Interim::current()->with(['user', 'service', 'section'])->where('user_id', $this->id)->get()->first->holds();
+    }
+
+    /**
+     * Périmètres sur lesquels l'utilisateur peut décider, à titre de chef ou d'intérimaire.
+     * Chaque entrée : colonne du départ, identifiants, rôle requis du demandeur, date de début.
+     */
+    public function authorities(): array
+    {
+        if ($this->authorities !== null) {
+            return $this->authorities;
+        }
+
+        $scope = fn (string $column, array $ids, ?Role $role = null, $since = null) => compact('column', 'ids', 'role', 'since');
+
+        $list = match ($this->role) {
+            Role::ChefService => [$scope('service_id', [$this->service_id])],
+            Role::ChefSection => [$scope('section_id', [$this->section_id], Role::Agent)],
+            Role::Responsable => [$scope('service_id', [$this->service_id], Role::Agent)],
+            // Il valide les responsables, supplée ceux-ci auprès de leurs agents,
+            // et décide pour les chefs de section quand le chef de service n'est pas là.
+            Role::ChefDepartement => [
+                $scope('service_id', $cells = Service::where('department_id', $this->department_id)->where('is_cell', true)->pluck('id')->all(), Role::Responsable),
+                $scope('service_id', $cells, Role::Agent),
+                $scope('service_id', Service::uncoveredIds($this->department_id), Role::ChefSection),
+            ],
+            default => [],
+        };
+
+        if ($interim = $this->interim()) {
+            $list[] = $interim->section_id
+                ? $scope('section_id', [$interim->section_id], Role::Agent, $interim->starts_on)
+                : $scope('service_id', [$interim->service_id], null, $interim->starts_on);
+        }
+
+        return $this->authorities = array_values(array_filter($list, fn (array $a) => array_filter($a['ids']) !== []));
+    }
+
+    /** Identifiants des services et cellules dont l'utilisateur voit l'activité. */
     public function visibleServiceIds(): array
     {
         return match ($this->role) {
