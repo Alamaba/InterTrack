@@ -2,7 +2,11 @@
 @section('title', 'Mot de passe')
 
 @section('content')
-@php $me = auth()->user(); @endphp
+@php
+    $me = auth()->user();
+    $external = $me->usesDirectory();
+    $secret = $external ? 'Mot de passe Windows' : 'Mot de passe';
+@endphp
 <div class="hero"><div><div class="eyebrow">Mon compte et sécurité</div><h1>{{ $me->name }}</h1><p>{{ $me->role->label() }} · {{ $me->affectation() }} · identifiant « {{ $me->username }} »</p></div></div>
 <div class="card row" style="max-width:640px;margin-bottom:18px;flex-wrap:nowrap;align-items:flex-start">
     @include('partials.avatar', ['user' => $me, 'class' => 'huge'])
@@ -35,7 +39,7 @@
         <p class="muted">En plus du mot de passe, un code à 6 chiffres de Google Authenticator, Microsoft Authenticator ou d'une autre application sera demandé à la connexion.</p>
         <form method="post" action="{{ route('mfa.start') }}" class="stack">
             @csrf
-            @include('partials.password-field', ['name' => 'current_password', 'label' => 'Confirmez votre mot de passe', 'auto' => 'current-password', 'id' => 'mfa-pass'])
+            @include('partials.password-field', ['name' => 'current_password', 'label' => 'Confirmez votre '.mb_strtolower(mb_substr($secret, 0, 1)).mb_substr($secret, 1), 'auto' => 'current-password', 'id' => 'mfa-pass'])
             <div><button class="btn btn-primary">@include('partials.icon', ['name' => 'shield']) Configurer</button></div>
         </form>
     @else
@@ -44,7 +48,7 @@
             <summary>@include('partials.icon', ['name' => 'repeat']) Générer de nouveaux codes de secours</summary>
             <form method="post" action="{{ route('mfa.codes') }}" class="stack">
                 @csrf
-                @include('partials.password-field', ['name' => 'current_password', 'label' => 'Mot de passe', 'auto' => 'current-password', 'id' => 'codes-pass'])
+                @include('partials.password-field', ['name' => 'current_password', 'label' => $secret, 'auto' => 'current-password', 'id' => 'codes-pass'])
                 <div><button class="btn btn-dark">Générer</button></div>
             </form>
         </details>
@@ -52,7 +56,7 @@
             <summary>@include('partials.icon', ['name' => 'close']) Désactiver</summary>
             <form method="post" action="{{ route('mfa.disable') }}" class="stack" data-confirm="Désactiver la double authentification ?">
                 @csrf @method('DELETE')
-                @include('partials.password-field', ['name' => 'current_password', 'label' => 'Mot de passe', 'auto' => 'current-password', 'id' => 'off-pass'])
+                @include('partials.password-field', ['name' => 'current_password', 'label' => $secret, 'auto' => 'current-password', 'id' => 'off-pass'])
                 <div class="field"><label for="off-code">Code de l'application ou code de secours</label><input id="off-code" name="code" required maxlength="20" autocomplete="one-time-code"></div>
                 <div><button class="btn btn-danger">Désactiver</button></div>
             </form>
@@ -60,10 +64,17 @@
     @endif
 </section>
 
-<form method="post" action="{{ route('password.update') }}" class="card stack" style="max-width:640px">
-    @csrf @method('PUT')
-    <h2>Changer le mot de passe</h2>
-    @include('partials.password-form')
-    <button class="btn btn-primary btn-lg">Enregistrer</button>
-</form>
+@if ($external)
+    <section class="card stack" style="max-width:640px">
+        <h2>Mot de passe</h2>
+        <p class="muted">Vous vous connectez avec votre compte Windows : le mot de passe se change sur votre ordinateur, pas dans InterTrack.</p>
+    </section>
+@else
+    <form method="post" action="{{ route('password.update') }}" class="card stack" style="max-width:640px">
+        @csrf @method('PUT')
+        <h2>Changer le mot de passe</h2>
+        @include('partials.password-form')
+        <button class="btn btn-primary btn-lg">Enregistrer</button>
+    </form>
+@endif
 @endsection

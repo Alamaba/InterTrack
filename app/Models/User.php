@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DepartureStatus;
 use App\Enums\Role;
+use App\Support\Directory;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -67,6 +68,12 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === Role::Admin;
+    }
+
+    /** Le mot de passe est celui de l'annuaire. Les administrateurs gardent un accès local, en secours. */
+    public function usesDirectory(): bool
+    {
+        return Directory::enabled() && ! $this->isAdmin();
     }
 
     private ?array $authorities = null;

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\Directory;
+use App\Support\DirectoryUnavailable;
 use App\Support\StrongPassword;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -26,12 +28,16 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    public function store(Request $request)
+    public function store(Request $request, Directory $directory)
     {
         $credentials = $request->validate([
             'username' => ['required', 'string', 'max:100'],
             'password' => ['required', 'string', 'max:200'],
         ]);
+
+        if (Directory::enabled()) {
+            $credentials['username'] = Directory::shortName($credentials['username']);
+        }
 
         $key = 'login:'.Str::lower($credentials['username']).'|'.$request->ip();
         $address = 'login-ip:'.$request->ip();
@@ -44,8 +50,21 @@ class AuthController extends Controller
             }
         }
 
-        $guard = Auth::guard('web');
-        $valid = $guard->validate($credentials + ['is_active' => true]);
+        $user = User::where('username', $credentials['username'])->where('is_active', true)->first();
+
+        // L'annuaire n'est sollicité que pour un compte InterTrack : la page ne sert pas à bloquer d'autres comptes.
+        if ($user?->usesDirectory()) {
+            try {
+                $valid = $directory->authenticate($user->username, $credentials['password']);
+            } catch (DirectoryUnavailable $e) {
+                report($e);
+                Audit::log('login_failed', 'Annuaire injoignable', name: $user->username);
+
+                throw ValidationException::withMessages(['username' => 'L\'annuaire de l\'entreprise ne répond pas. Réessayez dans quelques instants.']);
+            }
+        } else {
+            $valid = Auth::guard('web')->validate($credentials + ['is_active' => true]);
+        }
 
         if (! $valid) {
             RateLimiter::hit($key);
@@ -56,13 +75,16 @@ class AuthController extends Controller
         }
 
         RateLimiter::clear($key);
-        $user = User::where('username', $credentials['username'])->firstOrFail();
 
-        // Un ancien mot de passe trop faible doit être remplacé.
-        $weak = Validator::make(
+        // Un ancien mot de passe trop faible doit être remplacé. Celui de l'annuaire se gère sous Windows.
+        $weak = ! $user->usesDirectory() && Validator::make(
             ['password' => $credentials['password']],
             ['password' => StrongPassword::rules($user->username, $user->name)],
         )->fails();
+
+        if ($user->usesDirectory() && $user->must_change_password) {
+            $user->forceFill(['must_change_password' => false])->save();
+        }
 
         if ($weak && ! $user->must_change_password) {
             $user->forceFill(['must_change_password' => true])->save();
@@ -89,6 +111,7 @@ class AuthController extends Controller
         Auth::guard('web')->login($user, $remember);
         $request->session()->regenerate();
         $request->session()->put('session_version', (int) $user->session_version);
+        $request->session()->put('directory_checked_at', now()->timestamp);
         Audit::log('login', $user->hasMfa() ? 'Avec double authentification' : null, $user);
 
         return redirect()->intended(route('dashboard'));

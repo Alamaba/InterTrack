@@ -119,6 +119,8 @@ Route::middleware(['auth', 'active'])->group(function () {
                 Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
             });
 
+        Route::get('/annuaire', [UserController::class, 'directory'])->middleware('throttle:60,1')->name('directory');
+
         Route::resource('utilisateurs', UserController::class)
             ->parameters(['utilisateurs' => 'user'])->names('users')->except(['show', 'destroy']);
     });

@@ -52,6 +52,7 @@ extension_dir = "ext"
 extension=curl
 extension=fileinfo
 extension=gd
+extension=ldap
 extension=mbstring
 extension=openssl
 extension=pdo_mysql
@@ -253,6 +254,10 @@ schtasks /query /tn "InterTrack" /v /fo list
 3. Activez la **double authentification** (icône en forme de clé) et conservez les codes de secours en lieu sûr.
 4. Menu **Horaires** : vérifiez l'horaire normal, ajoutez la période d'été et les jours fériés.
 5. Créez le département, les services, les sections et les éventuelles cellules (équipes rattachées directement au département), puis les comptes.
+
+### Connexion avec l'annuaire (facultatif)
+
+Suivez la section « Connexion avec l'annuaire » du `README.md` : certificat dans `storage\app\ldap\ca.pem`, variables `LDAP_*` dans `.env`, puis `php artisan config:cache`. Le serveur doit pouvoir joindre les contrôleurs de domaine en **TCP 636**. Surveillez la date d'expiration du certificat de l'autorité : au-delà, plus personne ne peut se connecter (sauf les administrateurs).
 
 ## 13. Liste de vérification
 

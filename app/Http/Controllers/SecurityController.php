@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Support\Audit;
+use App\Support\Directory;
+use App\Support\DirectoryUnavailable;
 use App\Support\Mfa;
 use App\Support\QrSvg;
 use App\Support\StrongPassword;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /** Mot de passe et double authentification de l'utilisateur connecté. */
@@ -14,12 +17,15 @@ class SecurityController extends Controller
 {
     public function forced(Request $request)
     {
-        return $request->user()->must_change_password ? view('auth.password') : redirect()->route('dashboard');
+        $user = $request->user();
+
+        return $user->must_change_password && ! $user->usesDirectory() ? view('auth.password') : redirect()->route('dashboard');
     }
 
     public function updatePassword(Request $request)
     {
         $user = $request->user();
+        abort_if($user->usesDirectory(), 403, 'Votre mot de passe se change sous Windows.');
 
         $data = $request->validate([
             'current_password' => ['required', 'current_password'],
@@ -115,7 +121,35 @@ class SecurityController extends Controller
 
     private function confirmPassword(Request $request): void
     {
-        $request->validate(['current_password' => ['required', 'current_password']]);
+        $user = $request->user();
+
+        if (! $user->usesDirectory()) {
+            $request->validate(['current_password' => ['required', 'current_password']]);
+
+            return;
+        }
+
+        $password = $request->validate(['current_password' => ['required', 'string', 'max:200']])['current_password'];
+        $key = 'confirm:'.$user->id;
+        $fail = fn (string $message) => throw ValidationException::withMessages(['current_password' => $message]);
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            $fail('Trop de tentatives. Réessayez dans '.RateLimiter::availableIn($key).' secondes.');
+        }
+
+        try {
+            $valid = app(Directory::class)->authenticate($user->username, $password);
+        } catch (DirectoryUnavailable $e) {
+            report($e);
+            $fail('L\'annuaire de l\'entreprise ne répond pas. Réessayez dans quelques instants.');
+        }
+
+        if (! $valid) {
+            RateLimiter::hit($key);
+            $fail('Mot de passe incorrect.');
+        }
+
+        RateLimiter::clear($key);
     }
 
     private function closeOtherSessions(Request $request): void

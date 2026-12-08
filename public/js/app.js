@@ -507,12 +507,57 @@
     }
 
     // Formulaire de compte : n'affiche que l'affectation utile au rôle
+    // Recherche d'une personne dans l'annuaire pour préremplir un compte.
+    var lookup = document.querySelector('[data-directory]');
+    if (lookup) {
+        var term = lookup.querySelector('input'), list = lookup.querySelector('.dir-results');
+        var status = lookup.querySelector('[role=status]'), timer, asked = 0;
+        var pick = function (person) {
+            var fields = term.form.elements;
+            fields.name.value = person.name;
+            fields.username.value = person.username;
+            if (person.phone && !fields.phone.value) fields.phone.value = person.phone;
+            term.value = ''; list.hidden = true;
+            status.textContent = person.name + ' sélectionné(e). Choisissez maintenant le rôle.';
+        };
+        var show = function (people) {
+            list.textContent = '';
+            people.forEach(function (person) {
+                var item = document.createElement('button'), name = document.createElement('strong'), detail = document.createElement('span');
+                item.type = 'button';
+                item.disabled = person.taken;
+                name.textContent = person.name;
+                detail.textContent = person.username + (person.taken ? ' · a déjà un compte' : '');
+                item.append(name, detail);
+                item.addEventListener('click', function () { pick(person); });
+                list.appendChild(item);
+            });
+            list.hidden = !people.length;
+            status.textContent = people.length ? '' : 'Aucune personne trouvée.';
+        };
+        term.addEventListener('input', function () {
+            clearTimeout(timer);
+            var value = term.value.trim(), turn = ++asked;
+            if (value.length < 2) { list.hidden = true; return; }
+            timer = setTimeout(function () {
+                fetch(lookup.dataset.directory + '?q=' + encodeURIComponent(value), { headers: { Accept: 'application/json' } })
+                    .then(function (response) { if (!response.ok) throw new Error(); return response.json(); })
+                    .then(function (data) { if (turn === asked) show(data.people); })
+                    .catch(function () { if (turn === asked) { list.hidden = true; status.textContent = 'L\'annuaire ne répond pas. Saisissez le nom et l\'identifiant à la main.'; } });
+            }, 300);
+        });
+        // Entrée ne doit pas enregistrer le compte pendant la recherche.
+        term.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    }
+
     var accountForm = document.querySelector('[data-account-form]');
     if (accountForm) {
         var syncRole = function () {
             var role = accountForm.querySelector('input[name=role]:checked');
             each('[data-roles]', function (field) {
                 field.hidden = !role || field.dataset.roles.split(',').indexOf(role.value) === -1;
+                // Un champ masqué ne doit pas bloquer l'envoi du formulaire.
+                each('[data-required]', function (input) { input.required = !field.hidden; }, field);
             }, accountForm);
         };
         accountForm.addEventListener('change', syncRole);

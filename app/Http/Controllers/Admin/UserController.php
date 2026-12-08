@@ -9,8 +9,11 @@ use App\Models\Section;
 use App\Models\Service;
 use App\Models\User;
 use App\Support\Audit;
+use App\Support\Directory;
+use App\Support\DirectoryUnavailable;
 use App\Support\StrongPassword;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -33,9 +36,38 @@ class UserController extends Controller
         return $this->form(new User(['role' => Role::Agent, 'is_active' => true]));
     }
 
+    /** Propose les personnes de l'annuaire pendant la saisie d'un compte. */
+    public function directory(Request $request, Directory $directory)
+    {
+        abort_unless(Directory::enabled(), 404);
+        $term = trim($request->validate(['q' => ['required', 'string', 'min:2', 'max:60']])['q']);
+
+        try {
+            $people = $directory->search($term);
+        } catch (DirectoryUnavailable $e) {
+            report($e);
+
+            return response()->json(['message' => 'L\'annuaire ne répond pas.'], 503);
+        }
+
+        $existing = User::whereIn('username', array_column($people, 'username'))->pluck('username')
+            ->map(fn (string $u) => mb_strtolower($u))->all();
+
+        return response()->json(['people' => array_map(fn (array $p) => [
+            'username' => $p['username'],
+            'name' => $p['name'],
+            'phone' => $p['phone'],
+            'taken' => in_array(mb_strtolower($p['username']), $existing, true),
+        ], $people)]);
+    }
+
     public function store(Request $request)
     {
-        $user = User::create($this->validated($request, new User) + ['must_change_password' => true]);
+        $data = $this->validated($request, new User);
+
+        // Avec l'annuaire, le mot de passe local ne sert jamais : une valeur aléatoire occupe la place.
+        $data += isset($data['password']) ? ['must_change_password' => true] : ['password' => Str::password(40)];
+        $user = User::create($data);
         Audit::log('user_created', "{$user->username} ({$user->role->label()})");
 
         return redirect()->route('admin.users.index')->with('success', 'Compte créé.');
@@ -55,6 +87,11 @@ class UserController extends Controller
         }
 
         $user->fill($data);
+
+        if ($user->usesDirectory()) {
+            $user->must_change_password = false;
+        }
+
         $mustClose = $user->isDirty(['role', 'service_id', 'section_id']) || ! $user->is_active;
         $reset = isset($data['password']) && ! $user->is($request->user());
 
@@ -106,6 +143,10 @@ class UserController extends Controller
         $inCell = $role === Role::Responsable || ($role === Role::Agent && $request->filled('cell_id'));
         $needsSection = $role === Role::ChefSection || ($role === Role::Agent && ! $inCell);
 
+        $external = Directory::enabled() && $role !== Role::Admin;
+        // Un compte qui quitte l'annuaire (devenu administrateur) a besoin d'un mot de passe local.
+        $needsPassword = ! $user->exists || $user->usesDirectory();
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'username' => ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users')->ignore($user->id)],
@@ -115,10 +156,14 @@ class UserController extends Controller
             'service_id' => [Rule::requiredIf($role === Role::ChefService), 'nullable', Rule::exists('services', 'id')->where('is_cell', false)],
             'cell_id' => [Rule::requiredIf($inCell), 'nullable', Rule::exists('services', 'id')->where('is_cell', true)],
             'section_id' => [Rule::requiredIf($needsSection), 'nullable', 'exists:sections,id'],
-            'password' => [$user->exists ? 'nullable' : 'required', ...StrongPassword::rules($request->input('username'), $request->input('name'))],
+            'password' => $external ? ['exclude'] : [$needsPassword ? 'required' : 'nullable', ...StrongPassword::rules($request->input('username'), $request->input('name'))],
         ]);
 
         $data['is_active'] = $request->boolean('is_active');
+
+        if ($external && (! $user->exists || mb_strtolower($user->username) !== mb_strtolower($data['username']))) {
+            $this->ensureInDirectory($data['username']);
+        }
 
         if (empty($data['password'])) {
             unset($data['password']);
@@ -149,6 +194,22 @@ class UserController extends Controller
         $this->ensureSingleChief($role, $affectation, $data['is_active'], $user);
 
         return array_merge($data, $affectation);
+    }
+
+    /** Évite une faute de frappe : le compte créé doit pouvoir se connecter. */
+    private function ensureInDirectory(string $username): void
+    {
+        try {
+            $person = app(Directory::class)->find($username);
+        } catch (DirectoryUnavailable $e) {
+            report($e);
+
+            return;
+        }
+
+        if (! $person) {
+            throw ValidationException::withMessages(['username' => "Aucun compte actif « {$username} » dans l'annuaire."]);
+        }
     }
 
     private function ensureSingleChief(Role $role, array $affectation, bool $active, User $user): void

@@ -704,3 +704,11 @@ html[data-theme=dark] .recap:not(.wrong){color:#5fe0c4}
 html[data-theme=dark] .interim-form legend .num{background:#eef1f8;color:#10192b}
 @media (max-width:860px){.posts.single{grid-template-columns:1fr}}
 @media (max-width:620px){.people{grid-template-columns:1fr 1fr}.period{grid-template-columns:1fr}}
+
+/* Annuaire */
+.dir-results{display:grid;gap:2px;padding:6px;border:1px solid var(--line);border-radius:14px;max-height:300px;overflow:auto}
+.dir-results[hidden]{display:none}
+.dir-results button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 12px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.dir-results button:hover:not(:disabled),.dir-results button:focus-visible{background:rgba(127,127,127,.14)}
+.dir-results button:disabled{opacity:.5;cursor:default}
+.dir-results button span{font-size:.78rem;opacity:.7}

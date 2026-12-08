@@ -122,6 +122,28 @@ L'intérimaire valide les demandes pendant la période indiquée, et le chef gar
 L'horloge du serveur doit être synchronisée (NTP), sinon les codes sont refusés.
 La clé `APP_KEY` chiffre les secrets MFA : sauvegardez-la et ne la changez pas.
 
+## 🔑 Connexion avec l'annuaire (LDAP / Active Directory)
+
+Facultatif. Une fois activé, les utilisateurs se connectent avec leur identifiant et leur mot de passe Windows. Les comptes restent créés par l'administrateur (rôle et affectation), qui retrouve les personnes par une recherche dans l'annuaire. **Les administrateurs gardent un mot de passe local**, pour ne pas être bloqués si l'annuaire tombe.
+
+1. Activer l'extension PHP `ldap` (`extension=ldap` dans `php.ini`).
+2. Enregistrer le certificat de l'autorité qui signe les contrôleurs de domaine, au format PEM, dans `storage/app/ldap/ca.pem`.
+3. Renseigner `.env` avec un compte de service en lecture seule :
+
+```ini
+LDAP_ENABLED=true
+LDAP_HOSTS="ldaps://dc01.exemple.local:636 ldaps://dc02.exemple.local:636"
+LDAP_BASE_DN="DC=exemple,DC=local"
+LDAP_BIND_DN="CN=intertrack,OU=Services,DC=exemple,DC=local"
+LDAP_BIND_PASSWORD="..."
+```
+
+4. Puis `php artisan config:clear` (ou `config:cache` en production).
+
+`LDAP_BASE_DN` fixe le périmètre : en visant une unité d'organisation (`OU=Utilisateurs,DC=exemple,DC=local`), seules les personnes rangées dedans apparaissent dans la recherche et peuvent se connecter.
+
+L'identifiant d'un compte InterTrack doit être le `sAMAccountName` de la personne. Seul LDAPS est accepté et le certificat est toujours vérifié. Un compte désactivé dans l'annuaire est déconnecté dans le quart d'heure.
+
 ## 🛠️ Installation (développement)
 
 **Prérequis :** PHP 8.3+ (`pdo_mysql`, `gd`, `openssl`, `curl`, `mbstring`), Composer, MySQL 8+.

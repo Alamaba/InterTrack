@@ -14,7 +14,7 @@
         @include('partials.theme-toggle', ['compact' => true])
         <form method="post" action="{{ route('login') }}" class="stack">
             @csrf
-            <div><div class="eyebrow">Espace personnel</div><h1>Connexion</h1></div>
+            <div><div class="eyebrow">Espace personnel</div><h1>Connexion</h1>@if (\App\Support\Directory::enabled())<p class="muted small">Avec votre identifiant et votre mot de passe Windows.</p>@endif</div>
             @if ($errors->any())<div class="notice ko" role="alert">{{ $errors->first() }}</div>@endif
             <div class="field">
                 <label for="username">Identifiant</label>
