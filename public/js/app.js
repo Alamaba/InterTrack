@@ -131,8 +131,11 @@
             e.stopPropagation();
             cursor = input.value ? new Date(input.value + 'T12:00') : new Date(); cursor.setDate(1);
             draw(); pop.hidden = !pop.hidden;
-            pop.classList.remove('flip');
-            if (!pop.hidden && pop.getBoundingClientRect().right > document.documentElement.clientWidth - 12) pop.classList.add('flip');
+            pop.classList.remove('flip', 'up');
+            if (pop.hidden) return;
+            if (pop.getBoundingClientRect().right > document.documentElement.clientWidth - 12) pop.classList.add('flip');
+            // Pas de place en dessous mais assez au-dessus : le calendrier s'ouvre vers le haut.
+            if (pop.getBoundingClientRect().bottom > window.innerHeight - 8 && button.getBoundingClientRect().top > pop.offsetHeight + 12) pop.classList.add('up');
         });
         pop.addEventListener('click', function (e) { e.stopPropagation(); });
         document.addEventListener('click', function () { pop.hidden = true; });

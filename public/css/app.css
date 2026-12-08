@@ -21,7 +21,7 @@ h2{font-size:1.35rem}
 
 /* Structure */
 .shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh}
-.side{background:var(--ink);color:#fff;padding:26px 18px;display:flex;flex-direction:column;gap:24px;position:sticky;top:0;height:100vh;overflow:hidden auto}
+.side{background:var(--ink);color:#fff;padding:26px 18px;display:flex;flex-direction:column;gap:24px;position:fixed;top:0;bottom:0;left:0;width:264px;overflow:hidden auto}
 .side::after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;border:42px solid var(--sun);right:-150px;bottom:105px;opacity:.16;pointer-events:none}
 .brand{display:flex;align-items:center;gap:12px;font-family:var(--display);font-size:1.3rem;font-weight:700}
 .logo{width:40px;height:40px;border-radius:13px;background:conic-gradient(from 210deg,var(--sun),#ffb23d,var(--sea),var(--sun));position:relative;flex:none}
@@ -38,7 +38,7 @@ h2{font-size:1.35rem}
 .me span.role{color:#97a1bb;font-size:.76rem}
 .iconbtn{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;border:0;background:transparent;color:var(--soft);cursor:pointer}
 .iconbtn:hover{background:var(--ink-3);color:#fff}
-.main{padding:28px clamp(16px,3.5vw,48px) 70px;max-width:1320px;width:100%;margin:0 auto;min-width:0}
+.main{grid-column:2;padding:28px clamp(16px,3.5vw,48px) 70px;max-width:1320px;width:100%;margin:0 auto;min-width:0}
 .tabbar,.topbar{display:none}
 
 /* En-tête illustré, reprend la page de connexion */
@@ -467,6 +467,7 @@ html[data-theme=dark] .segmented .active{background:#2d3b5c;color:#fff}
 .mark-back{justify-content:flex-end}
 .mark-back select{flex:0 1 210px}
 .calendar.flip{left:auto;right:0}
+.calendar.up{top:auto;bottom:calc(100% + 6px)}
 @media (max-width:860px){.alerts{right:12px;bottom:96px;width:calc(100% - 24px)}}
 
 /* ===== Mouvement =====
