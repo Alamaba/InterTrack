@@ -14,6 +14,7 @@
     $directory = \App\Support\Directory::enabled();
     $others = 'chef_departement,chef_service,chef_section,responsable,agent';
     $needsPassword = ! $user->exists || $user->usesDirectory();
+    $viaDirectory = (bool) old('directory_login', $user->exists ? ($user->directory_login !== false) : true);
 @endphp
 <div class="hero"><div><div class="eyebrow">Comptes</div><h1>{{ $user->exists ? $user->name : 'Nouveau compte' }}</h1></div></div>
 
@@ -76,9 +77,15 @@
 
     <div class="card step"><span class="num">3</span><div class="stack">
         <h2>Accès</h2>
+        @if ($directory)
+            <div class="choices" data-roles="{{ $others }}">
+                <label class="choice"><input type="radio" name="directory_login" value="1" @checked($viaDirectory)><div><strong>Compte de l'annuaire (Windows)</strong><span class="muted small">Se connecte avec son identifiant et son mot de passe Windows.</span></div></label>
+                <label class="choice"><input type="radio" name="directory_login" value="0" @checked(! $viaDirectory)><div><strong>Mot de passe InterTrack</strong><span class="muted small">Pour une personne absente de l'annuaire : un mot de passe est créé ici.</span></div></label>
+            </div>
+        @endif
         <div class="form-grid">
             <div class="field"><label for="username">Identifiant de connexion</label><input id="username" name="username" value="{{ old('username', $user->username) }}" required autocomplete="off"></div>
-            <div class="field" @if ($directory) data-roles="admin" @endif><label for="password">{{ $needsPassword ? 'Mot de passe provisoire' : 'Nouveau mot de passe (vide = inchangé)' }}</label>
+            <div class="field" @if ($directory) data-when="local" @endif><label for="password">{{ $needsPassword ? 'Mot de passe provisoire' : 'Nouveau mot de passe (vide = inchangé)' }}</label>
                 <div class="password"><input id="password" type="password" name="password" minlength="10" autocomplete="new-password" @required($needsPassword) @if ($needsPassword) data-required @endif><button type="button" data-reveal>Afficher</button></div>
                 <div class="row">
                     <button type="button" class="btn btn-sm" data-generate="password">@include('partials.icon', ['name' => 'repeat']) <span>Générer</span></button>
@@ -87,8 +94,8 @@
                 <span class="muted small" data-generated role="status" hidden>Notez-le ou copiez-le avant d'enregistrer : il ne sera plus affiché.</span>
             </div>
         </div>
-        <span class="muted small" @if ($directory) data-roles="admin" @endif>{{ \App\Support\StrongPassword::HINT }} L'utilisateur devra le remplacer à sa prochaine connexion.</span>
-        @if ($directory)<span class="muted small" data-roles="{{ $others }}">Pas de mot de passe à créer : la personne se connecte avec son compte Windows. L'identifiant doit être le même que sous Windows.</span>@endif
+        <span class="muted small" @if ($directory) data-when="local" @endif>{{ \App\Support\StrongPassword::HINT }} L'utilisateur devra le remplacer à sa prochaine connexion.</span>
+        @if ($directory)<span class="muted small" data-when="directory">Pas de mot de passe à créer : la personne se connecte avec son compte Windows. L'identifiant doit être le même que sous Windows.</span>@endif
         <label class="switch"><input type="checkbox" name="is_active" value="1" @checked($errors->any() ? old('is_active') : $user->is_active)> Compte actif</label>
     </div></div>
 

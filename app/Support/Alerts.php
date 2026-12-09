@@ -6,6 +6,7 @@ use App\Enums\DepartureStatus;
 use App\Enums\Role;
 use App\Models\Departure;
 use App\Models\Interim;
+use App\Models\LeaveRequest;
 use App\Models\Service;
 use App\Models\User;
 use App\Notifications\DepartureAlert;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Notification;
 class Alerts
 {
     /** Chefs et intérimaires à prévenir pour ce départ (hors intéressé). $decision : une réponse est attendue. */
-    public static function chiefs(Departure $departure, bool $decision = false): Collection
+    public static function chiefs(Departure|LeaveRequest $departure, bool $decision = false): Collection
     {
         $role = $departure->user->role;
         $deputies = Interim::inForce()
@@ -48,6 +49,22 @@ class Alerts
             })->get();
 
         return $chiefs->concat($deputies)->unique('id')->values();
+    }
+
+    /** Une demande de congé arrive chez les chefs dont dépend l'agent. */
+    public static function leaveSubmitted(LeaveRequest $leave): void
+    {
+        $chiefs = self::chiefs($leave, true);
+        $period = 'du '.$leave->starts_on->format('d/m').' au '.$leave->ends_on->format('d/m');
+        $body = "{$leave->name} : {$leave->working_days} jour".($leave->working_days > 1 ? 's' : '')." ouvrable".($leave->working_days > 1 ? 's' : '')." {$period}.";
+
+        Notification::send($chiefs, new DepartureAlert('Demande de congé', $body, 'leaves.index', 'info'));
+        Push::send($chiefs, 'Demande de congé', $body);
+    }
+
+    public static function leaveSeen(LeaveRequest $leave, User $by): void
+    {
+        $leave->user->notify(new DepartureAlert('Demande de congé consultée', "{$by->name} a consulté votre demande.", 'leaves.index', 'ok'));
     }
 
     public static function toChiefs(Departure $departure, string $title, string $body, string $route = 'validations.index', string $tone = 'info', ?User $except = null): void

@@ -255,6 +255,10 @@ schtasks /query /tn "InterTrack" /v /fo list
 4. Menu **Horaires** : vérifiez l'horaire normal, ajoutez la période d'été et les jours fériés.
 5. Créez le département, les services, les sections et les éventuelles cellules (équipes rattachées directement au département), puis les comptes.
 
+### Demandes de congé
+
+Copiez l'en-tête (image PNG, par exemple le logo et les titres de l'établissement) dans `storage\app\leave\header.png` et ajoutez dans `.env` les lignes `LEAVE_CITY`, `LEAVE_EMPLOYER` et `LEAVE_DIRECTOR` (voir le `README.md`). Sans image, la feuille s'imprime avec le nom de l'application en tête. La génération des PDF n'a besoin ni d'internet ni de programme supplémentaire : tout est installé par `composer install`.
+
 ### Connexion avec l'annuaire (facultatif)
 
 Suivez la section « Connexion avec l'annuaire » du `README.md` : certificat dans `storage\app\ldap\ca.pem`, variables `LDAP_*` dans `.env`, puis `php artisan config:cache`. Le serveur doit pouvoir joindre les contrôleurs de domaine en **TCP 636**. Surveillez la date d'expiration du certificat de l'autorité : au-delà, plus personne ne peut se connecter (sauf les administrateurs).

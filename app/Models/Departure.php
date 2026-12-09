@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DepartureStatus;
 use App\Enums\DepartureType;
 use App\Enums\Role;
+use App\Models\Concerns\WithinAuthority;
 use App\Support\WorkCalendar;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Departure extends Model
 {
+    use WithinAuthority;
+
     protected $fillable = [
         'user_id', 'service_id', 'section_id', 'type', 'status', 'destination', 'reason',
         'departed_at', 'expected_return_at', 'returned_at', 'validated_by', 'validated_at', 'refusal_reason',
@@ -69,37 +72,6 @@ class Departure extends Model
     public function unitName(): string
     {
         return $this->section?->name ?? $this->service->name;
-    }
-
-    /** Chef ou intérimaire pouvant agir sur ce départ (jamais sur le sien). */
-    public function isManagedBy(User $viewer): bool
-    {
-        if ($this->user_id === $viewer->id) {
-            return false;
-        }
-
-        foreach ($viewer->authorities() as $authority) {
-            if ($this->isWithin($authority)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function isWithin(array $authority): bool
-    {
-        return in_array($this->{$authority['column']}, $authority['ids'], true)
-            && (! $authority['role'] || $this->user->role === $authority['role'])
-            && (! $authority['since'] || $this->created_at >= $authority['since']);
-    }
-
-    /** La même condition, côté base de données. */
-    private static function within(Builder $query, array $authority): void
-    {
-        $query->whereIn($authority['column'], $authority['ids'])
-            ->when($authority['role'], fn (Builder $q, Role $role) => $q->whereHas('user', fn (Builder $u) => $u->where('role', $role)))
-            ->when($authority['since'], fn (Builder $q, $since) => $q->where('created_at', '>=', $since));
     }
 
     public function canDecideExtension(User $viewer): bool

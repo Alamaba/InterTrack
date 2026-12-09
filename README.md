@@ -30,6 +30,7 @@ organisée par département, services, sections et cellules.
 | 🧭 **Présence en direct** | Qui est présent, dehors ou en retard, par section, avec compte à rebours |
 | 🚀 **Départ en quelques clics** | Motifs suggérés, lieux récents, « Refaire mon dernier départ » |
 | ✅ **Validation** | Les sorties personnelles sont approuvées par un chef, ainsi que leurs prolongations |
+| 📝 **Demandes de congé** | La feuille A4 en ligne, signée à l'écran ; les chefs la reçoivent, la visualisent et la téléchargent en PDF |
 | 🕗 **Horaires de travail** | Pause, week-end, jours fériés et horaire d'été pris en compte |
 | 🔔 **Notifications** | Dans l'application et en push, même application fermée |
 | 📊 **Statistiques** | Par service, section, jour, personne et heure |
@@ -99,6 +100,20 @@ Pour une absence ou un congé, depuis le menu **Intérim** :
 
 L'intérimaire valide les demandes pendant la période indiquée, et le chef garde ses droits. Quand le chef de service est remplacé ou absent des comptes, le chef de département peut aussi valider les départs des chefs de section.
 
+### Demandes de congé
+
+L'agent, le chef de section ou le responsable remplit la feuille de demande (civilité, dates, signature dessinée à l'écran). Les jours ouvrables, les jours fériés inclus et la date de reprise sont calculés par l'application d'après les horaires et les jours fériés de l'administrateur.
+
+La demande arrive chez les personnes dont l'auteur dépend, comme pour les départs : chef de section ou responsable de cellule, chef de service, chef de département pour un responsable, et l'intérimaire pour la durée de son intérim. Elles la **visualisent** à l'écran et la **téléchargent en PDF** (une page A4). L'auteur voit quand elle a été consultée et peut la retirer tant que personne ne l'a ouverte.
+
+L'en-tête de l'établissement est facultatif : déposez une image PNG dans `storage/app/leave/header.png` (hors dépôt). Les mentions imprimées se règlent dans `.env` :
+
+```ini
+LEAVE_CITY="Ville"
+LEAVE_EMPLOYER="Nom de l'établissement"
+LEAVE_DIRECTOR="Direction Générale"
+```
+
 ### Horaires de travail
 
 - Du dimanche au jeudi, de 8h00 à 16h45, avec une pause de 12h00 à 14h00.
@@ -141,6 +156,8 @@ LDAP_BIND_PASSWORD="..."
 4. Puis `php artisan config:clear` (ou `config:cache` en production).
 
 `LDAP_BASE_DN` fixe le périmètre : en visant une unité d'organisation (`OU=Utilisateurs,DC=exemple,DC=local`), seules les personnes rangées dedans apparaissent dans la recherche et peuvent se connecter.
+
+À la création, l'administrateur choisit pour chaque compte : **annuaire** (par défaut) ou **mot de passe InterTrack** (personne absente de l'annuaire, comme un prestataire). Dans ce second cas, l'annuaire n'est jamais sollicité pour cette personne.
 
 L'identifiant d'un compte InterTrack doit être le `sAMAccountName` de la personne. Seul LDAPS est accepté et le certificat est toujours vérifié. Un compte désactivé dans l'annuaire est déconnecté dans le quart d'heure.
 

@@ -123,6 +123,7 @@
                     var day = add(grid, number, value === input.value ? 'chosen' : value === isoDay(new Date()) ? 'today' : '', function () { pick(value); });
                     // Les jours antérieurs au minimum ne sont pas proposés.
                     if (input.dataset.min && value < input.dataset.min) day.disabled = true;
+                    if (input.dataset.max && value > input.dataset.max) day.disabled = true;
                 })(isoDay(new Date(cursor.getFullYear(), cursor.getMonth(), n)), n);
             }
             add(pop, 'Effacer la date', 'cal-clear', function () { pick(''); });
@@ -560,7 +561,17 @@
                 each('[data-required]', function (input) { input.required = !field.hidden; }, field);
             }, accountForm);
         };
-        accountForm.addEventListener('change', syncRole);
+        // Mot de passe local : pour un administrateur ou pour un compte créé hors annuaire.
+        var syncMode = function () {
+            var role = accountForm.querySelector('input[name=role]:checked'), mode = accountForm.querySelector('input[name=directory_login]:checked');
+            var local = !!role && (role.value === 'admin' || (mode && mode.value === '0'));
+            each('[data-when]', function (field) {
+                field.hidden = (field.dataset.when === 'local') !== local;
+                each('[data-required]', function (input) { input.required = !field.hidden; }, field);
+            }, accountForm);
+        };
+        accountForm.addEventListener('change', function () { syncRole(); syncMode(); });
+        syncMode();
         syncRole();
     }
 
@@ -678,6 +689,106 @@
             requestAnimationFrame(step);
         });
     }
+
+    // Demande de congé : calcul des jours et signature dessinée.
+    each('[data-leave]', function (form) {
+        // Congé exceptionnel : la colonne choisie ressort dans le tableau, les autres s'estompent.
+        var pick = form.querySelector('select[name=exceptional]'), keys = ['marriage', 'paternity', 'child_marriage', 'death_close', 'death_other'];
+        function mark() {
+            form.querySelectorAll('.paper-table tr').forEach(function (row) {
+                Array.prototype.forEach.call(row.children, function (cell, i) {
+                    cell.classList.toggle('is-pick', pick.value === keys[i]);
+                    cell.classList.toggle('is-dim', pick.value !== keys[i]);
+                });
+            });
+        }
+        if (pick) { pick.addEventListener('change', mark); mark(); }
+        var holidays = JSON.parse(form.dataset.holidays), workdays = JSON.parse(form.dataset.workdays);
+        var from = form.querySelector('input[name=starts_on]'), to = form.querySelector('input[name=ends_on]'), note = form.querySelector('[data-leave-note]');
+        var out = function (name) { return form.querySelector('[data-out=' + name + ']'); };
+        var shown = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        var isWork = function (d) { return workdays.indexOf(d.getDay()) !== -1 && holidays.indexOf(isoDay(d)) === -1; };
+
+        // Congé exceptionnel : la date de fin ne peut pas dépasser le nombre de jours autorisés.
+        var today = to.dataset.min;
+        function limit() {
+            var max = pick && pick.value ? Number(pick.options[pick.selectedIndex].dataset.max) : 0, end = '';
+            if (max && from.value) {
+                var day = new Date(from.value + 'T12:00'), count = isWork(day) ? 1 : 0;
+                while (count < max) { day.setDate(day.getDate() + 1); if (isWork(day)) count++; }
+                end = isoDay(day);
+            }
+            to.dataset.min = from.value && from.value > today ? from.value : today;
+            if (end) to.dataset.max = end; else delete to.dataset.max;
+            if (end && to.value > end) { to.value = ''; to.dispatchEvent(new Event('sync')); }
+            return max;
+        }
+
+        function compute() {
+            var max = limit();
+            if (!from.value || !to.value || to.value < from.value) {
+                ['working', 'off', 'resume'].forEach(function (n) { out(n).textContent = '—'; });
+                note.textContent = from.value && to.value ? 'La date de fin doit suivre la date de début.' : note.dataset.help;
+                return;
+            }
+            var working = 0, off = 0, day = new Date(from.value + 'T12:00'), end = new Date(to.value + 'T12:00');
+            for (; day <= end; day.setDate(day.getDate() + 1)) { if (isWork(day)) working++; else off++; }
+            var resume = new Date(to.value + 'T12:00');
+            for (var i = 0; i < 60; i++) { resume.setDate(resume.getDate() + 1); if (isWork(resume)) break; }
+            out('working').textContent = working; out('off').textContent = off; out('resume').textContent = shown.format(resume);
+            note.textContent = working ? '' : 'Cette période ne contient aucun jour ouvrable.';
+            if (max && working > max) note.textContent = 'Ce congé exceptionnel est limité à ' + max + ' jour(s) ouvrable(s).';
+        }
+        note.dataset.help = note.textContent;
+        form.addEventListener('change', compute);
+        compute();
+
+        // Signature : dessin sur un cadre, conservé en image PNG.
+        var dialog = document.getElementById('signature'), pad = dialog.querySelector('canvas'), ctx = pad.getContext('2d');
+        var value = form.querySelector('[data-signature-value]'), empty = form.querySelector('[data-signature-empty]');
+        var done = form.querySelector('[data-signature-done]'), preview = form.querySelector('[data-signature-preview]');
+        var drawing = false, inked = false;
+
+        function reset() {
+            ctx.clearRect(0, 0, pad.width, pad.height);
+            ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#14206b';
+            inked = false;
+        }
+        function point(e) {
+            var box = pad.getBoundingClientRect();
+            return [(e.clientX - box.left) * pad.width / box.width, (e.clientY - box.top) * pad.height / box.height];
+        }
+        function show(url) {
+            value.value = url || '';
+            preview.src = url || '';
+            empty.hidden = !!url; done.hidden = !url;
+        }
+        pad.addEventListener('pointerdown', function (e) {
+            drawing = true; pad.setPointerCapture(e.pointerId);
+            var p = point(e); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + .1, p[1] + .1); ctx.stroke(); inked = true;
+        });
+        pad.addEventListener('pointermove', function (e) { if (!drawing) return; var p = point(e); ctx.lineTo(p[0], p[1]); ctx.stroke(); });
+        ['pointerup', 'pointercancel'].forEach(function (n) { pad.addEventListener(n, function () { drawing = false; }); });
+        dialog.addEventListener('close', reset);
+        dialog.querySelector('[data-signature-erase]').addEventListener('click', reset);
+        dialog.querySelector('[data-signature-save]').addEventListener('click', function () {
+            if (!inked) return;
+            show(pad.toDataURL('image/png'));
+            dialog.close();
+        });
+        form.querySelector('[data-signature-clear]').addEventListener('click', function () { show(''); });
+        var reuse = form.querySelector('[data-signature-reuse]');
+        if (reuse) reuse.addEventListener('click', function () { show(value.dataset.last); });
+        reset();
+        if (value.value) show(value.value);
+
+        form.addEventListener('submit', function (e) {
+            if (value.value) return;
+            e.preventDefault(); delete form.dataset.sending;
+            note.textContent = 'Signez avant d\'envoyer la demande.';
+            empty.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+    });
 
     // Indicateur d'envoi. Le bouton n'est pas désactivé : sa valeur doit être transmise.
     document.addEventListener('submit', function (event) {

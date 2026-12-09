@@ -10,6 +10,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartureController;
 use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\InterimController;
+use App\Http\Controllers\LeaveController;
 use App\Http\Controllers\MfaChallengeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PhotoController;
@@ -88,6 +89,16 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::post('/validations/{departure}/approuver', [ValidationController::class, 'approve'])->name('validations.approve');
         Route::post('/validations/{departure}/refuser', [ValidationController::class, 'refuse'])->name('validations.refuse');
     });
+
+    Route::middleware('role:chef_departement,chef_service,chef_section,responsable,agent')->controller(LeaveController::class)
+        ->prefix('conges')->name('leaves.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/nouvelle', 'create')->middleware('role:chef_section,responsable,agent')->name('create');
+            Route::post('/', 'store')->middleware(['role:chef_section,responsable,agent', 'throttle:20,1'])->name('store');
+            Route::get('/{leave}', 'show')->whereNumber('leave')->name('show');
+            Route::get('/{leave}/pdf', 'pdf')->whereNumber('leave')->middleware('throttle:60,1')->name('pdf');
+            Route::delete('/{leave}', 'destroy')->whereNumber('leave')->name('destroy');
+        });
 
     Route::middleware('role:chef_departement,chef_service,chef_section')->controller(InterimController::class)
         ->prefix('interim')->name('interim.')->group(function () {

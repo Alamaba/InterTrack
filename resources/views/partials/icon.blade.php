@@ -24,6 +24,9 @@
         'plus' => '<path d="M12 5v14M5 12h14"/>',
         'filter' => '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>',
         'briefcase' => '<path d="M3 8h18v12H3z"/><path d="M9 8V4h6v4M3 13h18"/>',
+        'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+        'download' => '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+        'pen' => '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
         'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.500-6 8-6s8 2 8 6"/>',
     ];
 @endphp

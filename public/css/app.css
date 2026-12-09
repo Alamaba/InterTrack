@@ -712,3 +712,50 @@ html[data-theme=dark] .interim-form legend .num{background:#eef1f8;color:#10192b
 .dir-results button:hover:not(:disabled),.dir-results button:focus-visible{background:rgba(127,127,127,.14)}
 .dir-results button:disabled{opacity:.5;cursor:default}
 .dir-results button span{font-size:.78rem;opacity:.7}
+
+/* Congés */
+.list .leave-item{grid-template-columns:minmax(200px,1.3fr) 1fr 1fr 110px auto}
+@media (max-width:860px){.list .leave-item{grid-template-columns:1fr auto}}
+.paper{background:#fff;color:#111;max-width:860px;border:1px solid var(--line);border-radius:20px;padding:34px clamp(18px,4vw,42px);box-shadow:var(--shadow, 0 10px 30px rgba(0,0,0,.08))}
+.paper .muted{color:#5b6478}
+.paper-top{text-align:right}
+.paper-date{border-bottom:1px dotted #111;padding:0 8px}
+.paper-title{text-align:center;font-size:1.3rem;margin:8px 0 6px;color:#111}
+.paper-line{display:flex;align-items:flex-end;gap:10px}
+.paper-line>label,.paper-line>span{white-space:nowrap;padding-bottom:3px}
+.paper input.paper-value,.paper output.paper-value,.paper .frdate-field{flex:1;min-width:0;display:block;background:transparent;border:0;border-bottom:1px dotted #111;border-radius:0;box-shadow:none;color:#111;font:700 1.02rem Georgia,'Times New Roman',serif;text-align:center;padding:3px 4px;min-height:1.9em}
+.paper select.paper-value{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px dotted #111;border-radius:0;box-shadow:none;color:#111;font:700 .95rem Georgia,'Times New Roman',serif;padding:3px 4px}
+.paper-table .is-pick{background:#d9d9d9;outline:2px solid #111}
+.paper-table .is-dim{color:#9a9a9a}
+.paper input.paper-value:focus,.paper .frdate-field:focus-visible{outline:0;border-bottom:2px solid var(--sun)}
+.paper input.paper-value[readonly]{cursor:default}
+.paper .paper-dates .frdate{flex:1;min-width:0;position:relative}
+.paper .paper-dates .frdate-field{width:100%;cursor:pointer}
+.paper-civ{display:flex;gap:16px;padding-bottom:3px}
+.paper-civ label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.paper-civ input:not(:checked)+span{text-decoration:line-through}
+.paper-sub{font-weight:700;text-decoration:underline;margin-top:6px}
+.paper-scroll{overflow-x:auto}
+.paper-table{width:100%;border-collapse:collapse;min-width:560px}
+.paper-table th,.paper-table td{border:1px solid #111;padding:8px 6px;text-align:center;font-size:.82rem;vertical-align:middle;background:transparent;color:#111}
+.paper-sign{border:1px dashed #8d96ab;border-radius:14px;padding:18px;background:#f7f8fb}
+.paper-sign-empty{display:grid;gap:8px;justify-items:center;text-align:center}
+.paper-sign-empty>span{color:#8d96ab}
+.paper-sign-done img{display:block;max-width:280px;width:100%;height:auto;margin:0 auto 10px;background:#fff;border-radius:8px}
+.paper .notice{margin:0}
+@media (max-width:620px){.paper-line{flex-wrap:wrap}.paper-line>.paper-value{flex-basis:100%}.paper-dates{flex-wrap:nowrap}}
+.signature-dialog{width:min(680px,94vw)}
+canvas[data-signature-pad]{display:block;width:100%;height:auto;aspect-ratio:600/240;border:2px dashed #8d96ab;border-radius:14px;background:#fff;touch-action:none;cursor:crosshair}
+.sheet-scroll{overflow-x:auto;padding:4px 4px 14px}
+.sheet-page{width:21cm;min-height:29.7cm;margin:0 auto;background:#fff;color:#000;border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+@media (max-width:900px){.sheet-page{zoom:.75}}
+@media (max-width:640px){.sheet-page{zoom:.46}}
+.paper-line>label{font-weight:400;font-size:inherit;color:inherit}
+.paper input[type=number]{appearance:textfield;-moz-appearance:textfield}
+.paper input[type=number]::-webkit-outer-spin-button,.paper input[type=number]::-webkit-inner-spin-button{appearance:none;margin:0}
+.paper-civ input{appearance:none;-webkit-appearance:none;flex:none;width:15px;height:15px;padding:0;border:1.5px solid #111;border-radius:50%;background:#fff;box-shadow:none}
+.paper-civ input:checked{background:radial-gradient(circle,#111 0 42%,#fff 46%)}
+.paper-civ input:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.paper-civ label{font-weight:400}
+.paper .paper-line>input.paper-value,.paper .paper-line>output.paper-value{min-width:0}
+@media (max-width:620px){.paper .paper-line>input.paper-value,.paper .paper-line>output.paper-value{flex:1 1 100%}.paper .paper-dates>.frdate{flex:1 1 0}}

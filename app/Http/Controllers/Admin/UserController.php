@@ -143,9 +143,11 @@ class UserController extends Controller
         $inCell = $role === Role::Responsable || ($role === Role::Agent && $request->filled('cell_id'));
         $needsSection = $role === Role::ChefSection || ($role === Role::Agent && ! $inCell);
 
-        $external = Directory::enabled() && $role !== Role::Admin;
-        // Un compte qui quitte l'annuaire (devenu administrateur) a besoin d'un mot de passe local.
-        $needsPassword = ! $user->exists || $user->usesDirectory();
+        // Annuaire ou mot de passe propre : choix fait à la création (par défaut l'annuaire quand il est branché).
+        $viaDirectory = $request->has('directory_login') ? $request->boolean('directory_login') : ($user->exists ? $user->directory_login !== false : Directory::enabled());
+        $external = Directory::enabled() && $role !== Role::Admin && $viaDirectory;
+        // Un compte qui quitte l'annuaire (mot de passe propre ou administrateur) a besoin d'un mot de passe local.
+        $needsPassword = ! $external && (! $user->exists || $user->usesDirectory());
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -160,8 +162,9 @@ class UserController extends Controller
         ]);
 
         $data['is_active'] = $request->boolean('is_active');
+        $data['directory_login'] = $viaDirectory;
 
-        if ($external && (! $user->exists || mb_strtolower($user->username) !== mb_strtolower($data['username']))) {
+        if ($external && (! $user->exists || ! $user->usesDirectory() || mb_strtolower($user->username) !== mb_strtolower($data['username']))) {
             $this->ensureInDirectory($data['username']);
         }
 

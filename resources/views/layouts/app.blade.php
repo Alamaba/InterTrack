@@ -31,6 +31,8 @@
         if (in_array($user->role->value, ['chef_departement', 'chef_service', 'chef_section'], true)) {
             $links[] = ['Intérim', route('interim.index'), 'repeat', request()->routeIs('interim.*'), 0];
         }
+        $unseenLeaves = $user->canValidate() ? \App\Models\LeaveRequest::receivedBy($user)->whereNull('seen_at')->count() : 0;
+        $links[] = ['Congés', route('leaves.index'), 'calendar', request()->routeIs('leaves.*'), $unseenLeaves];
         $links[] = ['Historique', route('departures.index'), 'clock', request()->routeIs('departures.index'), 0];
     }
 @endphp

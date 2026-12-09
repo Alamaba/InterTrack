@@ -20,7 +20,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasPushSubscriptions, Notifiable;
 
-    protected $fillable = ['name', 'username', 'phone', 'role', 'department_id', 'service_id', 'section_id', 'is_active', 'password', 'must_change_password'];
+    protected $fillable = ['name', 'username', 'phone', 'role', 'department_id', 'service_id', 'section_id', 'is_active', 'password', 'must_change_password', 'directory_login'];
 
     protected $hidden = ['password', 'remember_token', 'mfa_secret', 'mfa_recovery_codes'];
 
@@ -30,6 +30,7 @@ class User extends Authenticatable
             'role' => Role::class,
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
+            'directory_login' => 'boolean',
             'mfa_secret' => 'encrypted',
             'mfa_recovery_codes' => 'encrypted:array',
             'mfa_enabled_at' => 'datetime',
@@ -70,10 +71,10 @@ class User extends Authenticatable
         return $this->role === Role::Admin;
     }
 
-    /** Le mot de passe est celui de l'annuaire. Les administrateurs gardent un accès local, en secours. */
+    /** Le mot de passe est celui de l'annuaire, sauf compte créé avec un mot de passe propre. Les administrateurs gardent un accès local. */
     public function usesDirectory(): bool
     {
-        return Directory::enabled() && ! $this->isAdmin();
+        return Directory::enabled() && $this->directory_login !== false && ! $this->isAdmin();
     }
 
     private ?array $authorities = null;

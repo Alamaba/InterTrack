@@ -154,4 +154,30 @@ class LdapTest extends TestCase
     {
         $this->actingAs($this->user('fatouma'))->getJson(route('admin.directory', ['q' => 'agent']))->assertForbidden();
     }
+
+    public function test_an_account_can_be_created_with_its_own_password_outside_the_directory(): void
+    {
+        $this->actingAs($this->user('admin'));
+        $payload = ['name' => 'Prestataire Externe', 'role' => 'agent', 'unit' => 'section:'.Section::firstOrFail()->id, 'is_active' => '1',
+            'username' => 'prestataire', 'directory_login' => '0'];
+
+        // Hors annuaire : l'identifiant n'est pas cherché dans l'annuaire, mais un mot de passe est exigé.
+        $this->post(route('admin.users.store'), $payload)->assertSessionHasErrors('password');
+        $this->post(route('admin.users.store'), $payload + ['password' => 'Provisoire-Solide-4821'])->assertSessionHasNoErrors();
+
+        $external = $this->user('prestataire');
+        $this->assertFalse($external->usesDirectory());
+        $this->assertTrue($external->must_change_password);
+
+        auth()->logout();
+        $this->directory->down = true;
+        $this->login('prestataire', 'Provisoire-Solide-4821')->assertRedirect();
+        $this->assertAuthenticatedAs($external);
+        $this->assertSame(0, $this->directory->attempts);
+
+        // Les autres comptes restent sur l'annuaire.
+        auth()->logout();
+        $this->directory->down = false;
+        $this->login('fatouma', 'Mot-Windows')->assertRedirect(route('dashboard'));
+    }
 }
