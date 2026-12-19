@@ -146,6 +146,65 @@
     }
     each('[data-fr-date]', frenchDate);
 
+    // Sélecteur d'heure : même esprit que le calendrier, heures sur 24 h, minutes par 5.
+    function frenchTime(input) {
+        var wrap = document.createElement('div'), button = document.createElement('button'), pop = document.createElement('div');
+        wrap.className = 'frdate frtime'; button.type = 'button'; button.className = 'frdate-field'; pop.className = 'calendar timepick'; pop.hidden = true;
+        input.type = 'hidden'; input.after(wrap); wrap.append(button, pop);
+        var hour = null;
+
+        function label() {
+            button.textContent = input.value || '--:--';
+            button.classList.toggle('empty', !input.value);
+            button.disabled = input.disabled;
+        }
+        function cell(parent, text, className, action) {
+            var b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.className = className || '';
+            b.addEventListener('click', function (e) { e.stopPropagation(); action(); }); parent.appendChild(b); return b;
+        }
+        function set(value) { input.value = value; label(); input.dispatchEvent(new Event('change', { bubbles: true })); }
+        function draw() {
+            pop.textContent = '';
+            var current = input.value ? input.value.split(':') : [null, null];
+            [['Heure', 24, 1, 6], ['Minutes', 12, 5, 6]].forEach(function (col, which) {
+                var title = document.createElement('div'); title.className = 'time-title'; title.textContent = col[0]; pop.appendChild(title);
+                var grid = document.createElement('div'); grid.className = 'time-grid'; pop.appendChild(grid);
+                for (var i = 0; i < col[1]; i++) {
+                    (function (n) {
+                        var text = (n < 10 ? '0' : '') + n;
+                        var chosen = which === 0 ? hour === n || (hour === null && current[0] !== null && +current[0] === n) : current[1] !== null && +current[1] === n;
+                        cell(grid, text, chosen ? 'chosen' : '', function () {
+                            if (which === 0) {
+                                hour = n; set(text + ':' + (current[1] || '00')); draw();
+                            } else {
+                                var h = hour !== null ? hour : (current[0] !== null ? +current[0] : null);
+                                if (h === null) return;
+                                set((h < 10 ? '0' : '') + h + ':' + text); pop.hidden = true;
+                            }
+                        });
+                    })(i * col[2]);
+                }
+            });
+            cell(pop, 'Effacer', 'cal-clear', function () { hour = null; set(''); pop.hidden = true; });
+        }
+        button.addEventListener('click', function (e) {
+            e.stopPropagation();
+            document.querySelectorAll('.calendar').forEach(function (other) { if (other !== pop) other.hidden = true; });
+            hour = null; draw(); pop.hidden = !pop.hidden;
+            pop.classList.remove('flip', 'up');
+            if (pop.hidden) return;
+            if (pop.getBoundingClientRect().right > document.documentElement.clientWidth - 12) pop.classList.add('flip');
+            if (pop.getBoundingClientRect().bottom > window.innerHeight - 8 && button.getBoundingClientRect().top > pop.offsetHeight + 12) pop.classList.add('up');
+        });
+        pop.addEventListener('click', function (e) { e.stopPropagation(); });
+        document.addEventListener('click', function () { pop.hidden = true; });
+        wrap.addEventListener('keydown', function (e) { if (e.key === 'Escape') pop.hidden = true; });
+        input.addEventListener('sync', label);
+        label();
+    }
+    each('[data-fr-time]', frenchTime);
+
+
     // Désignation d'un intérimaire : durées en un clic et résumé avant validation
     each('[data-interim]', function (form) {
         var from = form.querySelector('[name=starts_on]'), to = form.querySelector('[name=ends_on]');
@@ -691,6 +750,183 @@
     }
 
     // Demande de congé : calcul des jours et signature dessinée.
+    // Profil : la signature se dessine ici (ou s'importe) une fois pour toutes.
+    each('[data-profile-signature]', function (form) {
+        var dialog = document.getElementById('profile-signature'), pad = dialog.querySelector('canvas'), ctx = pad.getContext('2d'), drawing = false, inked = false;
+        function reset() { ctx.clearRect(0, 0, pad.width, pad.height); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#14206b'; inked = false; }
+        function point(e) { var b = pad.getBoundingClientRect(); return [(e.clientX - b.left) * pad.width / b.width, (e.clientY - b.top) * pad.height / b.height]; }
+        pad.addEventListener('pointerdown', function (e) { drawing = true; pad.setPointerCapture(e.pointerId); var p = point(e); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + .1, p[1] + .1); ctx.stroke(); inked = true; });
+        pad.addEventListener('pointermove', function (e) { if (!drawing) return; var p = point(e); ctx.lineTo(p[0], p[1]); ctx.stroke(); });
+        ['pointerup', 'pointercancel'].forEach(function (n) { pad.addEventListener(n, function () { drawing = false; }); });
+        dialog.addEventListener('close', reset);
+        dialog.querySelector('[data-profile-erase]').addEventListener('click', reset);
+        dialog.querySelector('[data-profile-ok]').addEventListener('click', function () {
+            if (!inked) return;
+            form.querySelector('input[name=drawing]').value = pad.toDataURL('image/png');
+            form.submit();
+        });
+        reset();
+    });
+
+    // Un fichier choisi s'envoie aussitôt.
+    each('input[data-auto-submit]', function (input) { input.addEventListener('change', function () { if (input.files.length) input.form.submit(); }); });
+
+    // Fiche d'autorisation d'absence : signature dessinée, puis placée où l'on veut sur la fiche.
+    each('[data-absence-sign]', function (form) {
+        var page = document.querySelector('[data-sig-page]'), imgs = page.querySelectorAll('img[data-sig]');
+        var value = form.querySelector('[data-sig-value]'), fx = form.querySelector('[data-sig-x]'), fy = form.querySelector('[data-sig-y]');
+        var size = form.querySelector('[data-sig-size]'), help = form.querySelector('[data-sig-help]'), label = form.querySelector('[data-sig-label]');
+        var dialog = document.getElementById('absence-signature'), pad = dialog.querySelector('canvas'), ctx = pad.getContext('2d');
+        var signer = form.dataset.signer || '';
+        var saves = form.querySelectorAll('[data-sig-save]'), state = { x: +form.dataset.x, y: +form.dataset.y, w: +form.dataset.w };
+        var signed = form.hasAttribute('data-signed'), inked = false, drawing = false;
+
+
+        // Cachet de signature : cadre ouvert, nom en haut, signature, date et heure en bas, logo de l'application.
+        function stamp(rawUrl) {
+            return new Promise(function (resolve) {
+                var img = new Image();
+                img.onload = function () {
+                    var W = 720, H = 214, c = document.createElement('canvas'); c.width = W; c.height = H;
+                    var g = c.getContext('2d'), line = '#8a93a8', ink = '#10192b';
+                    g.lineWidth = 2; g.strokeStyle = line; g.fillStyle = ink; g.textBaseline = 'middle';
+                    var now = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }, off = -now.getTimezoneOffset();
+                    var when = p(now.getDate()) + '/' + p(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds())
+                        + '(UTC' + (off < 0 ? '-' : '+') + p(Math.floor(Math.abs(off) / 60)) + ':' + p(Math.abs(off) % 60) + ')';
+                    g.font = '24px Arial, Helvetica, sans-serif';
+                    var lx0 = W - 176, nameX = 92, nameW = g.measureText(signer).width, whenW = g.measureText(when).width, top = 22, bottom = H - 22;
+                    // Cadre : filet à gauche, en haut jusqu'au nom, en bas jusqu'à l'heure puis jusqu'au logo.
+                    g.beginPath(); g.moveTo(66, top); g.lineTo(14, top); g.lineTo(8, top + 6); g.lineTo(8, bottom - 6); g.lineTo(14, bottom); g.lineTo(80, bottom); g.stroke();
+                    g.beginPath(); g.moveTo(nameX + whenW + 12, bottom); g.lineTo(lx0 - 12, bottom); g.stroke();
+                    g.fillText(signer, nameX - 8, top); g.fillText(when, nameX - 8, bottom);
+                    // Signature : dans la zone centrale, sans la déformer.
+                    var zx = 28, zy = top + 18, zw = W - 56, zh = bottom - top - 36, r = Math.min(zw / img.width, zh / img.height);
+                    g.drawImage(img, zx + (zw - img.width * r) / 2, zy + (zh - img.height * r) / 2, img.width * r, img.height * r);
+                    // Logo : pastille aux couleurs de l'application et son nom.
+                    var lx = W - 176, ly = bottom + 17, s = 34;
+                    var grad = g.createConicGradient ? g.createConicGradient(Math.PI * 0.67, lx + s / 2, ly - s / 2) : g.createLinearGradient(lx, ly - s, lx + s, ly);
+                    [[0, '#ff6a3d'], [.33, '#ffb23d'], [.66, '#0e9f8a'], [1, '#ff6a3d']].forEach(function (a) { grad.addColorStop(a[0], a[1]); });
+                    g.fillStyle = grad; g.beginPath(); g.roundRect ? g.roundRect(lx, ly - s, s, s, 11) : g.rect(lx, ly - s, s, s); g.fill();
+                    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(lx + s / 2, ly - s / 2, 7, 0, Math.PI * 2); g.fill();
+                    g.fillStyle = ink; g.font = 'bold 28px Arial, Helvetica, sans-serif'; g.fillText('InterTrack', lx + s + 10, ly - s / 2 + 1);
+                    resolve(c.toDataURL('image/png'));
+                };
+                img.src = rawUrl;
+            });
+        }
+
+        function slipOf(img) { return img.parentElement; }
+        function clamp() {
+            var img = imgs[0], box = slipOf(img).getBoundingClientRect();
+            var h = box.height ? img.getBoundingClientRect().height / box.height * 100 : 10;
+            state.w = Math.min(60, Math.max(8, state.w));
+            state.x = Math.min(Math.max(0, state.x), 100 - state.w);
+            state.y = Math.min(Math.max(0, state.y), Math.max(0, 100 - h));
+        }
+        function apply() {
+            imgs.forEach(function (img) { img.style.width = state.w + '%'; });
+            clamp();
+            imgs.forEach(function (img) { img.style.left = state.x + '%'; img.style.top = state.y + '%'; });
+            fx.value = state.x.toFixed(2); fy.value = state.y.toFixed(2); size.value = Math.round(state.w);
+        }
+        function show(url) {
+            if (url) { value.value = url; imgs.forEach(function (img) { img.src = url; img.hidden = false; }); }
+            signed = signed || !!url;
+            size.disabled = !signed;
+            saves.forEach(function (b) { b.disabled = !signed; });
+            label.textContent = form.querySelector('[data-sig-reuse]') ? 'Signer avec ma signature' : 'Refaire la signature';
+            help.textContent = 'Glissez la signature sur la fiche pour la déplacer ; elle se répète sur les deux exemplaires.';
+            imgs[0].addEventListener('load', apply, { once: true });
+            apply();
+        }
+
+        // Déplacement à la souris, au doigt ou au stylet : l'un ou l'autre exemplaire.
+        imgs.forEach(function (img) {
+            img.addEventListener('pointerdown', function (e) {
+                e.preventDefault(); img.setPointerCapture(e.pointerId); img.classList.add('drag');
+                var box = slipOf(img).getBoundingClientRect(), r = img.getBoundingClientRect();
+                var dx = e.clientX - r.left, dy = e.clientY - r.top;
+                function move(ev) {
+                    state.x = (ev.clientX - dx - box.left) / box.width * 100;
+                    state.y = (ev.clientY - dy - box.top) / box.height * 100;
+                    apply();
+                }
+                function stop() { img.classList.remove('drag'); img.removeEventListener('pointermove', move); img.removeEventListener('pointerup', stop); img.removeEventListener('pointercancel', stop); }
+                img.addEventListener('pointermove', move); img.addEventListener('pointerup', stop); img.addEventListener('pointercancel', stop);
+            });
+        });
+        size.addEventListener('input', function () { state.w = +size.value; apply(); });
+
+        // Cadre de signature.
+        function reset() { ctx.clearRect(0, 0, pad.width, pad.height); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#14206b'; inked = false; }
+        function point(e) { var b = pad.getBoundingClientRect(); return [(e.clientX - b.left) * pad.width / b.width, (e.clientY - b.top) * pad.height / b.height]; }
+        pad.addEventListener('pointerdown', function (e) { drawing = true; pad.setPointerCapture(e.pointerId); var p = point(e); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + .1, p[1] + .1); ctx.stroke(); inked = true; });
+        pad.addEventListener('pointermove', function (e) { if (!drawing) return; var p = point(e); ctx.lineTo(p[0], p[1]); ctx.stroke(); });
+        ['pointerup', 'pointercancel'].forEach(function (n) { pad.addEventListener(n, function () { drawing = false; }); });
+        dialog.addEventListener('close', reset);
+        dialog.querySelector('[data-sig-erase]').addEventListener('click', reset);
+        dialog.querySelector('[data-sig-ok]').addEventListener('click', function () { if (!inked) return; var raw = pad.toDataURL('image/png'); stamp(raw).then(show); dialog.close(); });
+        var reuse = form.querySelector('[data-sig-reuse]');
+        if (reuse) reuse.addEventListener('click', function () { stamp(value.dataset.last).then(show); });
+        reset();
+        if (signed) { size.disabled = false; imgs[0].complete ? apply() : imgs[0].addEventListener('load', apply, { once: true }); }
+    });
+
+    // Ouverture de session : type de demande et heure limite selon le jour choisi.
+    each('[data-session]', function (form) {
+        var date = form.querySelector('input[name=work_date]'), note = form.querySelector('[data-session-note]');
+        var holidays = JSON.parse(form.dataset.holidays), workdays = JSON.parse(form.dataset.workdays), cutoff = form.dataset.cutoff;
+        var isWork = function (d) { return workdays.indexOf(d.getDay()) !== -1 && holidays.indexOf(isoDay(d)) === -1; };
+        var long = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: '2-digit', month: '2-digit' });
+        function refresh() {
+            if (!date.value) return;
+            var day = new Date(date.value + 'T12:00'), limit = new Date(day), weekend = !isWork(day);
+            for (var i = 0; i < 30 && !isWork(limit); i++) limit.setDate(limit.getDate() - 1);
+            var parts = cutoff.split(':');
+            var late = new Date(limit.getFullYear(), limit.getMonth(), limit.getDate(), +parts[0], +parts[1]) < new Date();
+            var close = closes[date.value];
+            note.textContent = (weekend ? 'Week-end ou jour férié' : 'Après les heures de travail') + ' : à déposer au plus tard le ' + long.format(limit) + ' à ' + cutoff + (late && !relax ? ' — ce délai est dépassé.' : '.') + (close ? ' Début possible à partir de ' + close + '.' : '');
+            note.classList.toggle('error', late && !relax);
+        }
+        // Une ligne par personne : décochée, ses heures sont désactivées ; la première heure saisie est reprise par les lignes vides.
+        var problem = form.querySelector('[data-session-error]');
+        function fill(t, value) { t.value = value; t.dispatchEvent(new Event('sync')); }
+        form.addEventListener('change', function (e) {
+            var row = e.target.closest('[data-session-row]');
+            if (row) {
+                var box = row.querySelector('input[type=checkbox]');
+                row.querySelectorAll('input[data-fr-time]').forEach(function (t) { t.disabled = !box.checked; t.dispatchEvent(new Event('sync')); });
+                if (e.target.matches('input[data-fr-time]') && e.target.value) {
+                    var which = e.target.name.split('[').pop();
+                    form.querySelectorAll('[data-session-row] input[data-fr-time][name$="[' + which + '"]').forEach(function (t) {
+                        if (!t.disabled && !t.value) fill(t, e.target.value);
+                    });
+                }
+            }
+            check();
+            refresh();
+        });
+        // La fin doit venir après le début, pour chaque personne cochée.
+        var relax = form.hasAttribute('data-relax'), closes = relax ? {} : JSON.parse(form.dataset.closes);
+        function check() {
+            var message = '', close = closes[date.value] || '';
+            form.querySelectorAll('[data-session-row]').forEach(function (row) {
+                var t = row.querySelectorAll('input[data-fr-time]'), who = row.querySelector('.switch span').firstChild.textContent.trim();
+                if (message || t[0].disabled) return;
+                if (!t[0].value || !t[1].value) message = who + ' : indiquez l\'heure de début et l\'heure de fin.';
+                else if (close && t[0].value < close) message = who + ' : le travail se termine à ' + close + ' ce jour-là, la session ne peut pas commencer à ' + t[0].value + '.';
+                else if (t[1].value <= t[0].value) message = who + ' : la fin (' + t[1].value + ') doit être après le début (' + t[0].value + ').';
+            });
+            return message;
+        }
+        function show() { var m = check(); problem.textContent = m; problem.hidden = !m; return m; }
+        form.addEventListener('submit', function (e) {
+            if (show()) { e.preventDefault(); delete form.dataset.sending; problem.scrollIntoView({ block: 'center' }); }
+        });
+        form.addEventListener('change', function () { if (!problem.hidden) show(); });
+        refresh();
+    });
+
     each('[data-leave]', function (form) {
         // Congé exceptionnel : la colonne choisie ressort dans le tableau, les autres s'estompent.
         var pick = form.querySelector('select[name=exceptional]'), keys = ['marriage', 'paternity', 'child_marriage', 'death_close', 'death_other'];

@@ -24,7 +24,8 @@
                 <div class="who">@include('partials.avatar', ['user' => $departure->user, 'class' => 'perso'])<strong>{{ $departure->user->name }}</strong></div>
                 <div class="muted">{{ $departure->reason }}</div>
                 <div class="small muted">{{ $departure->validated_at?->format('d/m à H:i') }}</div>
-                <div class="end"><span class="badge b-{{ $departure->status->value }}">{{ $departure->status->label() }}</span></div>
+                <div class="end"><span class="badge b-{{ $departure->status->value }}">{{ $departure->status->label() }}</span>
+                    @if ($departure->hasAuthorization())<div><a class="btn btn-sm" href="{{ $departure->authorizationUrlFor(auth()->user()) }}">@include('partials.icon', ['name' => 'download']) Fiche d'autorisation</a></div>@endif</div>
             </div>
         @endforeach
     </div>

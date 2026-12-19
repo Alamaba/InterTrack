@@ -259,6 +259,10 @@ schtasks /query /tn "InterTrack" /v /fo list
 
 Copiez l'en-tête (image PNG, par exemple le logo et les titres de l'établissement) dans `storage\app\leave\header.png` et ajoutez dans `.env` les lignes `LEAVE_CITY`, `LEAVE_EMPLOYER` et `LEAVE_DIRECTOR` (voir le `README.md`). Sans image, la feuille s'imprime avec le nom de l'application en tête. La génération des PDF n'a besoin ni d'internet ni de programme supplémentaire : tout est installé par `composer install`.
 
+### Ouverture de session hors des heures de travail
+
+Dans `.env`, renseignez `ACCESS_MAIL_TO` (adresses de la DSI-Système, séparées par des virgules) et la messagerie `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, puis `php artisan config:cache`. Le courriel part **tout seul à l'heure limite** (`ACCESS_CUTOFF`, 15:00 par défaut) : il faut donc que la tâche planifiée `schedule:run` tourne chaque minute (voir plus haut). Avec `MAIL_MAILER=log`, les courriels sont seulement écrits dans `storage\logs\laravel.log`. Pour tester sans attendre : déposez une demande puis lancez `php artisan sessions:send --force`.
+
 ### Connexion avec l'annuaire (facultatif)
 
 Suivez la section « Connexion avec l'annuaire » du `README.md` : certificat dans `storage\app\ldap\ca.pem`, variables `LDAP_*` dans `.env`, puis `php artisan config:cache`. Le serveur doit pouvoir joindre les contrôleurs de domaine en **TCP 636**. Surveillez la date d'expiration du certificat de l'autorité : au-delà, plus personne ne peut se connecter (sauf les administrateurs).

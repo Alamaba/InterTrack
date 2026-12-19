@@ -34,6 +34,9 @@
         @endif
         <div class="form-grid">
             <div class="field"><label for="name">Nom complet</label><input id="name" name="name" value="{{ old('name', $user->name) }}" required></div>
+            <div class="field"><label for="job_title">Titre ou fonction (facultatif)</label><input id="job_title" name="job_title" value="{{ old('job_title', $user->job_title) }}" maxlength="100" list="titles" placeholder="Ex. : Admin DB, Ingénieur Innovation et IA" autocomplete="off">
+                <datalist id="titles">@foreach ($titles as $title)<option value="{{ $title }}">@endforeach</datalist>
+                <span class="muted small">Imprimé sur la fiche d'autorisation d'absence, à la ligne « en qualité de ».</span></div>
             <div class="field"><label for="phone">Téléphone (facultatif)</label><input id="phone" type="tel" name="phone" value="{{ old('phone', $user->phone) }}"></div>
         </div>
     </div></div>

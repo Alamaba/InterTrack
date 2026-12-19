@@ -7,6 +7,7 @@ use App\Models\LeaveRequest;
 use App\Support\Alerts;
 use App\Support\Audit;
 use App\Support\LeavePdf;
+use App\Support\SignatureImage;
 use App\Support\WorkCalendar;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -17,8 +18,6 @@ use Illuminate\Validation\ValidationException;
 class LeaveController extends Controller
 {
     private const MAX_SPAN_DAYS = 120;
-
-    private const MAX_SIGNATURE_BYTES = 200_000;
 
     public function index(Request $request)
     {
@@ -64,7 +63,7 @@ class LeaveController extends Controller
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'exceptional' => ['nullable', 'in:'.implode(',', array_keys(LeaveRequest::EXCEPTIONAL))],
             'unpaid_days' => ['nullable', 'integer', 'min:0', 'max:365'],
-            'signature' => ['required', 'string', 'max:'.(self::MAX_SIGNATURE_BYTES * 2)],
+            'signature' => ['required', 'string', 'max:400000'],
         ]);
 
         $start = Carbon::parse($data['starts_on']);
@@ -101,7 +100,7 @@ class LeaveController extends Controller
             'resumes_on' => $resume,
             'exceptional' => $data['exceptional'] ?? null,
             'unpaid_days' => (int) ($data['unpaid_days'] ?? 0),
-            'signature' => $this->signature($data['signature']),
+            'signature' => SignatureImage::clean($data['signature']),
         ]);
 
         Audit::log('leave', "Demande du {$start->format('d/m/Y')} au {$end->format('d/m/Y')}");
@@ -151,53 +150,5 @@ class LeaveController extends Controller
         Audit::log('leave', 'Demande retirée');
 
         return redirect()->route('leaves.index')->with('success', 'Demande retirée.');
-    }
-
-    /** N'accepte qu'une vraie image PNG de taille raisonnable : elle est réaffichée telle quelle dans la page. */
-    private function signature(string $dataUrl): string
-    {
-        $fail = fn () => throw ValidationException::withMessages(['signature' => 'Signez dans le cadre prévu avant d\'envoyer.']);
-
-        if (! str_starts_with($dataUrl, 'data:image/png;base64,')) {
-            $fail();
-        }
-
-        $binary = base64_decode(substr($dataUrl, 22), true);
-        $info = $binary === false || strlen($binary) > self::MAX_SIGNATURE_BYTES ? false : @getimagesizefromstring($binary);
-
-        if (! $info || $info[2] !== IMAGETYPE_PNG || $info[0] > 1200 || $info[1] > 600) {
-            $fail();
-        }
-
-        $image = @imagecreatefromstring($binary);
-
-        if (! $image) {
-            $fail();
-        }
-
-        // Un cadre resté vide n'est pas une signature.
-        $inked = false;
-
-        for ($x = 0; $x < $info[0] && ! $inked; $x += 3) {
-            for ($y = 0; $y < $info[1]; $y += 3) {
-                $pixel = imagecolorsforindex($image, imagecolorat($image, $x, $y));
-
-                if ($pixel['alpha'] < 100 && ($pixel['red'] + $pixel['green'] + $pixel['blue']) < 700) {
-                    $inked = true;
-                    break;
-                }
-            }
-        }
-
-        if (! $inked) {
-            $fail();
-        }
-
-        // Réencodée : ce qui est stocké est exactement une image PNG, rien d'autre.
-        imagesavealpha($image, true);
-        ob_start();
-        imagepng($image, null, 9);
-
-        return 'data:image/png;base64,'.base64_encode(ob_get_clean());
     }
 }

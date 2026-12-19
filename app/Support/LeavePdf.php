@@ -10,9 +10,9 @@ use Dompdf\Options;
 class LeavePdf
 {
     /** En-tête de l'établissement, intégré à la page (image PNG), ou null s'il n'est pas fourni. */
-    public static function header(): ?string
+    public static function header(?string $path = null): ?string
     {
-        $path = (string) config('leave.header');
+        $path ??= (string) config('leave.header');
 
         if (! is_file($path) || filesize($path) >= 2_000_000) {
             return null;
@@ -73,6 +73,26 @@ class LeavePdf
 
         $pdf = new Dompdf($options);
         $pdf->loadHtml(view('leaves.document', ['leave' => $leave->loadMissing('user')])->render());
+        $pdf->setPaper('A4');
+        $pdf->render();
+
+        return $pdf->output();
+    }
+
+    /** La fiche d'autorisation d'absence d'un départ approuvé : deux exemplaires sur une page A4. */
+    public static function renderAuthorization(\App\Models\Departure $departure): string
+    {
+        $options = new Options;
+        $options->set('isRemoteEnabled', false);
+        $options->set('isPhpEnabled', false);
+        $options->set('defaultFont', 'Helvetica');
+
+        $pdf = new Dompdf($options);
+        $pdf->loadHtml(view('departures.authorization', [
+            'departure' => $departure->loadMissing(['user', 'service', 'section', 'validator']),
+            'header' => self::header((string) config('leave.absence_header')) ?? self::header(),
+            'sig' => $departure->authorizationSignature(),
+        ])->render());
         $pdf->setPaper('A4');
         $pdf->render();
 

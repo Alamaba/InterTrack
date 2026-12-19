@@ -47,6 +47,7 @@
         @else
             <span class="pill"><span class="dot away"></span> {{ $mine->type->label() }} · depuis {{ $mine->departed_at->format('H:i') }}</span>
             <p style="margin-top:10px">{{ $mine->destination ?: $mine->reason }} · <strong data-until="{{ $mine->expected_return_at->timestamp }}" data-late="{{ $mine->lateMinutes() }}">retour à {{ $mine->expected_return_at->format('H:i') }}</strong></p>
+            @if ($mine->hasAuthorization())<p style="margin-top:10px"><a class="btn btn-sm" href="{{ $mine->authorizationUrlFor(auth()->user()) }}">@include('partials.icon', ['name' => 'download']) Fiche d'autorisation</a></p>@endif
             <form method="post" action="{{ route('departures.return', $mine) }}">@csrf<button class="btn btn-primary btn-lg">@include('partials.icon', ['name' => 'check']) Je suis rentré(e)</button></form>
             @if (! $mine->canBeExtended())
                 <p class="small" style="margin-top:14px">Retour prévu à la fin de la journée : confirmez-le avant de partir.</p>

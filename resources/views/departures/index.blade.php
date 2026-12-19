@@ -100,6 +100,7 @@
                         @endif
                     @endif
                     @if ($details && $departure->validator)<div class="muted small">validé par {{ $departure->validator->name }}</div>@endif
+                    @if ($departure->canGetAuthorizationBy($me))<div style="margin-top:6px"><a class="btn btn-sm" href="{{ $departure->authorizationUrlFor(auth()->user()) }}">@include('partials.icon', ['name' => 'download']) Fiche d'autorisation</a></div>@endif
                     @if ($departure->closer)<div class="muted small">retour saisi par {{ $departure->closer->name }}</div>@endif
                     @if ($departure->extended_minutes)<div class="muted small">prolongé de {{ \App\Models\Departure::duration($departure->extended_minutes) }}</div>@endif
                 </div>

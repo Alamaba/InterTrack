@@ -25,7 +25,7 @@
             <form method="post" action="{{ route('validations.extension', $departure) }}">@csrf<input type="hidden" name="decision" value="accept"><button class="btn btn-ok btn-block">@include('partials.icon', ['name' => 'check']) Accorder</button></form>
             <form method="post" action="{{ route('validations.extension', $departure) }}" data-confirm="Refuser la prolongation de {{ $departure->user->name }} ?">@csrf<input type="hidden" name="decision" value="refuse"><button class="btn btn-danger btn-block">Refuser</button></form>
         @else
-            <form method="post" action="{{ route('validations.approve', $departure) }}">@csrf<button class="btn btn-ok btn-block">@include('partials.icon', ['name' => 'check']) Approuver</button></form>
+            <a class="btn btn-ok btn-block" href="{{ route('validations.review', $departure) }}">@include('partials.icon', ['name' => 'pen']) Voir la fiche et signer</a>
             <form method="post" action="{{ route('validations.refuse', $departure) }}" class="row" style="flex-wrap:nowrap" data-confirm="Refuser la demande de {{ $departure->user->name }} ?">
                 @csrf
                 <input name="refusal_reason" maxlength="200" placeholder="Raison du refus" aria-label="Raison du refus" data-keep>

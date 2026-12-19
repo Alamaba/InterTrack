@@ -22,6 +22,8 @@ class Departure extends Model
         'extended_minutes', 'extension_requested', 'extension_note', 'closed_by', 'late_notified_at', 'return_unconfirmed',
     ];
 
+    protected $hidden = ['authorization_signature'];
+
     protected function casts(): array
     {
         return [
@@ -31,6 +33,7 @@ class Departure extends Model
             'expected_return_at' => 'datetime',
             'returned_at' => 'datetime',
             'validated_at' => 'datetime',
+            'authorization_signed_at' => 'datetime',
             'late_notified_at' => 'datetime',
             'extended_minutes' => 'integer',
             'extension_requested' => 'integer',
@@ -151,6 +154,60 @@ class Departure extends Model
     public function canBeValidatedBy(User $viewer): bool
     {
         return $this->status === DepartureStatus::EnAttente && $this->isManagedBy($viewer);
+    }
+
+    /** Départ personnel approuvé : la fiche d'autorisation d'absence peut être éditée. */
+    public function hasAuthorization(): bool
+    {
+        return $this->type === DepartureType::Personnel && $this->validated_at !== null
+            && in_array($this->status, [DepartureStatus::EnCours, DepartureStatus::Termine], true);
+    }
+
+    /** L'intéressé, ceux dont il dépend et celui qui a approuvé. */
+    public function canGetAuthorizationBy(User $viewer): bool
+    {
+        return $this->hasAuthorization()
+            && ($this->user_id === $viewer->id || $this->validated_by === $viewer->id || $this->isManagedBy($viewer));
+    }
+
+    /** Signature du chef sur la fiche : image et position (en % de l'exemplaire), ou null. */
+    public function authorizationSignature(): ?array
+    {
+        if (! $this->authorization_signature) {
+            return null;
+        }
+
+        return [
+            'src' => $this->authorization_signature,
+            'x' => (float) $this->authorization_x,
+            'y' => (float) $this->authorization_y,
+            'w' => (float) $this->authorization_w,
+        ];
+    }
+
+    /** Position proposée avant toute signature : sous le visa qui correspond au rôle du chef. */
+    public function defaultSignaturePosition(): array
+    {
+        $x = match ($this->validator?->role) {
+            Role::ChefService => 36,
+            Role::ChefDepartement => 67,
+            default => 3,
+        };
+
+        return ['x' => $x, 'y' => 76, 'w' => 32];
+    }
+
+    /** Le chef qui a approuvé signe la fiche avant de la télécharger ; les autres la téléchargent telle quelle. */
+    public function authorizationUrlFor(User $viewer): string
+    {
+        return $this->validated_by === $viewer->id
+            ? route('departures.authorization.sign', $this)
+            : route('departures.authorization', $this);
+    }
+
+    public function authorizationFileName(): string
+    {
+        return 'autorisation-absence-'.$this->validated_at->format('Y-m-d').'-'.str($this->user->name)->slug().'.pdf';
     }
 
     public function scopeVisibleTo(Builder $query, User $viewer): Builder

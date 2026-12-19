@@ -15,7 +15,6 @@
 <form method="post" action="{{ route('leaves.store') }}" class="paper stack" data-leave
       data-holidays='@json($holidays)' data-workdays='@json($workdays)' data-today="{{ today()->format('Y-m-d') }}" novalidate>
     @csrf
-    @if ($errors->any())<div class="notice ko" role="alert">{{ $errors->first() }}</div>@endif
 
     <div class="paper-top">{{ config('leave.city') }}, le <span class="paper-date">{{ now()->translatedFormat('d F Y') }}</span></div>
     <h2 class="paper-title">DEMANDE DE CONGÉ</h2>

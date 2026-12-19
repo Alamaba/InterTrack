@@ -128,6 +128,8 @@ class UserController extends Controller
             'services' => Service::with('department')->where('is_cell', false)->orderBy('name')->get(),
             'cells' => Service::with('department')->where('is_cell', true)->orderBy('name')->get(),
             'sections' => Section::with('service')->orderBy('name')->get(),
+            // Titres déjà donnés, proposés à la saisie pour rester cohérent.
+            'titles' => User::whereNotNull('job_title')->distinct()->orderBy('job_title')->pluck('job_title'),
         ]);
     }
 
@@ -153,6 +155,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'username' => ['required', 'string', 'max:60', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:30'],
+            'job_title' => ['nullable', 'string', 'max:100'],
             'role' => ['required', Rule::enum(Role::class)],
             'department_id' => [Rule::requiredIf($role === Role::ChefDepartement), 'nullable', 'exists:departments,id'],
             'service_id' => [Rule::requiredIf($role === Role::ChefService), 'nullable', Rule::exists('services', 'id')->where('is_cell', false)],

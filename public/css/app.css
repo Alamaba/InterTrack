@@ -759,3 +759,60 @@ canvas[data-signature-pad]{display:block;width:100%;height:auto;aspect-ratio:600
 .paper-civ label{font-weight:400}
 .paper .paper-line>input.paper-value,.paper .paper-line>output.paper-value{min-width:0}
 @media (max-width:620px){.paper .paper-line>input.paper-value,.paper .paper-line>output.paper-value{flex:1 1 100%}.paper .paper-dates>.frdate{flex:1 1 0}}
+.session-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.session-times{display:flex;gap:10px;align-items:center}
+.session-times label{display:flex;gap:6px;align-items:center;font-size:.9rem;color:var(--muted)}
+.session-times input{width:auto;min-width:0}
+.session-times .tlabel{font-size:.9rem;color:var(--muted);font-weight:700}
+.session-times .frtime{width:104px}
+.session-times .frtime .frdate-field{padding:9px 12px;text-align:center;font-weight:700;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.frdate-field.empty{color:var(--muted);font-weight:500}
+.frdate-field:disabled{opacity:.4;cursor:default}
+.calendar.timepick{width:262px}
+.timepick .time-title{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:2px 0 6px}
+.timepick .time-title:not(:first-child){margin-top:12px}
+.time-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;text-align:center}
+.time-grid button{font-variant-numeric:tabular-nums;font-weight:600}
+.session-error{color:var(--red);font-size:.88rem;font-weight:600}
+.day-group{margin-bottom:22px}
+.day-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 4px 8px}
+/* Ouverture de session : détail d'un jour */
+.sd-hero h1 span{display:block;font-size:.62em;margin-top:2px}
+.sd-hero .pill{margin-top:12px}
+.sd-kpis{margin-bottom:20px}
+.sd-plan{margin-bottom:8px;overflow-x:auto}
+.sd-plan>*{min-width:520px}
+.sd-axis{position:relative;height:22px;margin-left:170px;font-size:.74rem;font-weight:700;color:var(--muted)}
+.sd-axis span{position:absolute;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.sd-rows{display:grid;gap:8px;margin-top:4px}
+.sd-row{display:grid;grid-template-columns:162px 1fr;gap:8px;align-items:center}
+.sd-who{font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-track{position:relative;height:34px;background:var(--field);border-radius:12px;overflow:hidden}
+.sd-track i{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.sd-bar{position:absolute;top:4px;bottom:4px;display:flex;align-items:center;justify-content:center;border-radius:9px;background:linear-gradient(90deg,var(--sun),#ffb23d);color:#fff;font-size:.76rem;font-weight:800;letter-spacing:.3px;white-space:nowrap;overflow:hidden;padding:0 8px;font-variant-numeric:tabular-nums;box-shadow:0 6px 14px -8px rgba(255,106,61,.8)}
+.sd-requests{display:grid;gap:16px;max-width:860px}
+.sd-card{display:grid;gap:14px;border-left:5px solid var(--sun)}
+.sd-card.is-sent{border-left-color:var(--sea)}
+.sd-card header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.sd-reason{margin:0;padding:12px 16px;background:var(--field);border-radius:14px;border-left:3px solid var(--line);font-style:italic}
+.sd-reason span{display:block;font-style:normal;font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;font-weight:800;color:var(--muted);margin-bottom:2px}
+.sd-people{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sd-people li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px}
+.sd-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--sun-soft);color:var(--sun);font-weight:800;font-size:.85rem}
+.sd-name{display:flex;flex-direction:column;min-width:0}
+.sd-name strong,.sd-name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sd-time{background:var(--ink);color:#fff;border-radius:99px;padding:6px 14px;font-weight:800;font-size:.86rem;letter-spacing:.3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sd-card footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.sd-card footer svg{width:15px;height:15px;vertical-align:-3px;color:var(--sea)}
+@media (max-width:620px){.sd-row{grid-template-columns:110px 1fr}.sd-axis{margin-left:118px}.sd-people li{grid-template-columns:auto 1fr}.sd-time{grid-column:1/-1;justify-self:start}}
+.toast-link{display:block;margin-top:4px;font-weight:800;text-decoration:underline}
+/* Fiche d'autorisation d'absence : aperçu à l'écran, mêmes cotes que le PDF */
+.auth-page{box-sizing:border-box;width:21cm;min-height:29.7cm;padding:.5cm 1.5cm .5cm 1.9cm;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.2}
+.auth-page .banner{display:block}
+.auth-page .sig{cursor:grab;touch-action:none;user-select:none;outline:1px dashed transparent}
+.auth-page .sig:hover{outline-color:#ff6a3d}
+.auth-page .sig.drag{cursor:grabbing;outline-color:#ff6a3d}
+.sig-size{display:flex;align-items:center;gap:10px;font-weight:700;font-size:.9rem}
+.sig-size input{width:150px}
+.sig-preview{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:12px;display:grid;place-items:center}
+.sig-preview img{max-width:100%;max-height:110px}

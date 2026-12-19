@@ -70,6 +70,11 @@ class WorkCalendar
     /** La journée est en cours (pause comprise) : on peut signaler un départ. */
     public function isOpen(?CarbonInterface $at = null): bool
     {
+        // Mode essai (ACCESS_RELAX) : le service est toujours ouvert, pour tester un week-end ou le soir.
+        if (config('access.relax')) {
+            return true;
+        }
+
         $at ??= now();
         $day = $this->day($at);
 
@@ -80,6 +85,10 @@ class WorkCalendar
     public function state(?CarbonInterface $at = null): string
     {
         $at ??= now();
+
+        if (config('access.relax')) {
+            return 'open';
+        }
 
         if (! $this->isOpen($at)) {
             return 'closed';

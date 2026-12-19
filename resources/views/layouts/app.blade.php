@@ -33,6 +33,8 @@
         }
         $unseenLeaves = $user->canValidate() ? \App\Models\LeaveRequest::receivedBy($user)->whereNull('seen_at')->count() : 0;
         $links[] = ['Congés', route('leaves.index'), 'calendar', request()->routeIs('leaves.*'), $unseenLeaves];
+        $pendingSessions = 0;
+        $links[] = ['Sessions', route('sessions.index'), 'key', request()->routeIs('sessions.*'), $pendingSessions];
         $links[] = ['Historique', route('departures.index'), 'clock', request()->routeIs('departures.index'), 0];
     }
 @endphp
@@ -95,7 +97,7 @@
     @if (session($key))
         <div class="toast {{ $tone }}" role="status">
             <span class="mark">@include('partials.icon', ['name' => $tone === 'ok' ? 'check' : 'close'])</span>
-            <span>{{ session($key) }}</span>
+            <span>{{ session($key) }}@if ($key === 'success' && session('authorization')) <a class="toast-link" href="{{ session('authorization') }}">{{ session('authorization_label', 'Télécharger la fiche d\'autorisation') }}</a>@endif</span>
             <button type="button" class="iconbtn" data-close aria-label="Fermer">@include('partials.icon', ['name' => 'close'])</button>
         </div>
     @endif

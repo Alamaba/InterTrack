@@ -10,10 +10,14 @@ use App\Models\Section;
 use App\Models\Service;
 use App\Models\User;
 use App\Support\Alerts;
+use App\Support\Audit;
+use App\Support\LeavePdf;
+use App\Support\SignatureImage;
 use App\Support\WorkCalendar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class DepartureController extends Controller
 {
@@ -80,7 +84,8 @@ class DepartureController extends Controller
             return redirect()->route('dashboard')->with('error', self::closedMessage());
         }
 
-        $closes = $calendar->day(now())[1];
+        // Jour de repos (mode essai) : pas d'heure de fermeture, la journée finit à minuit.
+        $closes = $calendar->day(now())[1] ?? now()->endOfDay();
 
         $data = $request->validate([
             'type' => ['required', Rule::enum(DepartureType::class)],
@@ -126,6 +131,71 @@ class DepartureController extends Controller
         return redirect()->route('dashboard')->with('success', $personal
             ? 'Demande envoyée. Attendez la validation de votre chef avant de partir.'
             : 'Départ signalé. Bonne intervention !');
+    }
+
+    /** Fiche d'autorisation d'absence (PDF) d'un départ personnel approuvé. */
+    public function authorization(Request $request, Departure $departure)
+    {
+        abort_unless($departure->canGetAuthorizationBy($request->user()), 403);
+
+        return response(LeavePdf::renderAuthorization($departure), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => ($request->boolean('ouvrir') ? 'inline' : 'attachment').'; filename="'.$departure->authorizationFileName().'"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /** Page de signature : le chef qui a approuvé place sa signature où il veut sur la fiche. */
+    public function signForm(Request $request, Departure $departure)
+    {
+        $me = $request->user();
+        abort_unless($departure->hasAuthorization() && $departure->validated_by === $me->id, 403);
+
+        return view('departures.sign', [
+            'departure' => $departure->load(['user', 'service', 'section', 'validator']),
+            'header' => LeavePdf::header((string) config('leave.absence_header')) ?? LeavePdf::header(),
+            'sig' => $departure->authorizationSignature(),
+            'default' => $departure->defaultSignaturePosition(),
+            'last' => $me->signature,
+        ]);
+    }
+
+    public function sign(Request $request, Departure $departure)
+    {
+        $me = $request->user();
+        abort_unless($departure->hasAuthorization() && $departure->validated_by === $me->id, 403);
+
+        if ($request->boolean('remove')) {
+            $departure->forceFill(['authorization_signature' => null, 'authorization_x' => null, 'authorization_y' => null, 'authorization_w' => null, 'authorization_signed_at' => null])->save();
+
+            return redirect()->route('departures.authorization.sign', $departure)->with('success', 'Signature retirée de la fiche.');
+        }
+
+        $data = $request->validate([
+            'signature' => ['nullable', 'string', 'max:400000'],
+            'x' => ['required', 'numeric', 'between:0,100'],
+            'y' => ['required', 'numeric', 'between:0,100'],
+            'w' => ['required', 'numeric', 'between:8,60'],
+        ]);
+
+        $image = $data['signature'] ?? '' ? SignatureImage::clean($data['signature']) : $departure->authorization_signature;
+
+        if (! $image) {
+            throw ValidationException::withMessages(['signature' => 'Signez dans le cadre prévu avant de continuer.']);
+        }
+
+        $departure->forceFill([
+            'authorization_signature' => $image,
+            'authorization_x' => $data['x'],
+            'authorization_y' => $data['y'],
+            'authorization_w' => $data['w'],
+            'authorization_signed_at' => now(),
+        ])->save();
+        Audit::log('departure', 'Fiche d\'autorisation signée');
+
+        return $request->input('then') === 'download'
+            ? redirect()->route('departures.authorization', $departure)
+            : redirect()->route('departures.authorization.sign', $departure)->with('success', 'Signature enregistrée sur la fiche.');
     }
 
     public function comeBack(Request $request, Departure $departure)

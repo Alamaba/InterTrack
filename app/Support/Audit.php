@@ -26,6 +26,8 @@ class Audit
         'schedule' => 'Horaires modifiés',
         'interim' => 'Intérim',
         'leave' => 'Demande de congé',
+        'session' => 'Ouverture de session',
+        'departure' => 'Fiche d\'autorisation',
     ];
 
     public static function log(string $action, ?string $details = null, ?User $actor = null, ?string $name = null): void

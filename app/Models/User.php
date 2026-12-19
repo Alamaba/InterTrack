@@ -20,9 +20,9 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasPushSubscriptions, Notifiable;
 
-    protected $fillable = ['name', 'username', 'phone', 'role', 'department_id', 'service_id', 'section_id', 'is_active', 'password', 'must_change_password', 'directory_login'];
+    protected $fillable = ['name', 'username', 'phone', 'job_title', 'role', 'department_id', 'service_id', 'section_id', 'is_active', 'password', 'must_change_password', 'directory_login'];
 
-    protected $hidden = ['password', 'remember_token', 'mfa_secret', 'mfa_recovery_codes'];
+    protected $hidden = ['password', 'remember_token', 'mfa_secret', 'mfa_recovery_codes', 'signature'];
 
     protected function casts(): array
     {

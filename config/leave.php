@@ -10,4 +10,7 @@ return [
     // En-tête (logo et titres de l'établissement) : image PNG, en haut de la feuille. Facultatif.
     'header' => env('LEAVE_HEADER') ?: storage_path('app/leave/header.png'),
 
+    // En-tête de la fiche d'autorisation d'absence (bandeau plus large) ; à défaut, celui de la demande de congé.
+    'absence_header' => env('LEAVE_ABSENCE_HEADER') ?: storage_path('app/leave/absence-header.png'),
+
 ];

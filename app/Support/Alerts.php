@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Models\Departure;
 use App\Models\Interim;
 use App\Models\LeaveRequest;
+use App\Models\SessionRequest;
 use App\Models\Service;
 use App\Models\User;
 use App\Notifications\DepartureAlert;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\Notification;
 class Alerts
 {
     /** Chefs et intérimaires à prévenir pour ce départ (hors intéressé). $decision : une réponse est attendue. */
-    public static function chiefs(Departure|LeaveRequest $departure, bool $decision = false): Collection
+    public static function chiefs(Departure|LeaveRequest|SessionRequest $departure, bool $decision = false): Collection
     {
         $role = $departure->user->role;
         $deputies = Interim::inForce()
@@ -60,6 +61,26 @@ class Alerts
 
         Notification::send($chiefs, new DepartureAlert('Demande de congé', $body, 'leaves.index', 'info'));
         Push::send($chiefs, 'Demande de congé', $body);
+    }
+
+    /** Une demande d'ouverture de session est déposée : les chefs en sont informés (aucune décision à prendre). */
+    public static function sessionSubmitted(SessionRequest $request): void
+    {
+        $chiefs = self::chiefs($request);
+        $body = "{$request->user->name} : le {$request->work_date->format('d/m')} de {$request->window()}, ".count($request->agents).' personne'.(count($request->agents) > 1 ? 's' : '').'.';
+
+        Notification::send($chiefs, new DepartureAlert('Ouverture de session demandée', $body, 'sessions.index', 'info'));
+        Push::send($chiefs, 'Ouverture de session demandée', $body);
+    }
+
+    /** Le courriel est parti : le demandeur sait que sa demande est chez l'équipe système. */
+    public static function sessionSent(SessionRequest $request): void
+    {
+        $team = config('access.team');
+        $body = "Votre demande du {$request->work_date->format('d/m')} ({$request->window()}) a été transmise à {$team}.";
+
+        $request->user->notify(new DepartureAlert('Session transmise', $body, 'sessions.index', 'ok'));
+        Push::send($request->user, 'Session transmise', $body);
     }
 
     public static function leaveSeen(LeaveRequest $leave, User $by): void

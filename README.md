@@ -161,6 +161,22 @@ LDAP_BIND_PASSWORD="..."
 
 L'identifiant d'un compte InterTrack doit être le `sAMAccountName` de la personne. Seul LDAPS est accepté et le certificat est toujours vérifié. Un compte désactivé dans l'annuaire est déconnecté dans le quart d'heure.
 
+## 📄 Fiche d'autorisation d'absence
+
+Quand un chef approuve un départ personnel, il peut télécharger la **fiche d'autorisation d'absence** (PDF, deux exemplaires sur une page A4, sur le modèle du Département administratif) : nom, qualité, heures de départ et de retour, lieu; les trois visas restent vierges. Le chef qui a approuvé peut **signer la fiche** (dessin à l'écran, ou sa dernière signature) et **déplacer la signature où il veut** sur le document, avec un réglage de taille : elle se répète sur les deux exemplaires et figure ensuite dans le PDF de tous ceux qui y ont droit. Le bouton apparaît à l'approbation, dans « Mes dernières décisions », dans l'historique et sur l'accueil de l'agent. L'en-tête se place dans `storage\app\leave\absence-header.png` (ou `LEAVE_ABSENCE_HEADER`) ; à défaut, celui de la demande de congé est repris.
+
+La **signature** se règle une fois dans « Mon compte » (importer une image PNG/JPG, dont le fond blanc est retiré, ou dessiner) : elle est proposée à chaque approbation. L'administrateur peut donner à chaque personne un **titre ou une fonction** (« Admin DB », « Ingénieur Innovation et IA »…), imprimé à la ligne « en qualité de » de la fiche ; sans titre, la fiche indique le rôle et l'unité.
+
+## 🌙 Ouverture de session hors des heures de travail
+
+Après les heures ou pendant le week-end, les sessions sont désactivées. Un agent, un chef de section ou un responsable de cellule dépose une demande : jour, motif, personnes concernées, et **les heures de chacun**. Ses chefs la voient (regroupée par jour) mais n'ont rien à valider : **à l'heure limite, un courriel part tout seul** vers la **DSI-Système** (nom réglable avec `ACCESS_TEAM`), avec toutes les personnes et leurs heures, le motif restant interne.
+
+- **Soir de semaine** : demande au plus tard le jour même à 15 h, et le début ne peut pas précéder la fin du travail ce jour-là.
+- **Week-end ou jour férié** : au plus tard à 15 h le dernier jour travaillé qui précède (le jeudi). Le courriel de ce jour-là regroupe le vendredi et le samedi.
+- Un agent demande pour lui ; un chef de section ou un responsable peut ajouter son équipe.
+- Une demande peut être retirée tant que le courriel n'est pas parti.
+- Réglages : `ACCESS_CUTOFF` (heure limite, `15:00` par défaut), `ACCESS_MAIL_TO` (adresses de la DSI-Système, séparées par des virgules) et les variables `MAIL_*` habituelles. L'envoi est fait par la tâche planifiée (`schedule:run`, chaque minute) ; `php artisan sessions:send --force` l'exécute tout de suite, pour un essai.
+
 ## 🛠️ Installation (développement)
 
 **Prérequis :** PHP 8.3+ (`pdo_mysql`, `gd`, `openssl`, `curl`, `mbstring`), Composer, MySQL 8+.
