@@ -36,10 +36,7 @@
     .sheet .s-sign th, .sheet .s-sign td { border: 1px solid #000; padding: 8px; text-align: center; font-size: 14px; }
     .sheet .s-sign td { height: 60px; vertical-align: top; padding: 5px; }
     .sheet .s-sign .s-title { border-bottom: 0; }
-    .sheet .s-box { border-left: 1.5px solid #000; border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; padding: 3px 5px 2px; text-align: left; margin: 2px 0 3px; }
-    .sheet .s-box .s-who { font-size: 10px; font-weight: bold; }
-    .sheet .s-box img { display: block; width: 110px; height: 46px; margin: 3px 0 3px 22px; }
-    .sheet .s-box .s-when { font-size: 8px; }
+    .sheet .s-stamp { display: block; width: 100%; height: auto; margin: 2px 0; }
     .sheet .s-note { margin-top: 5px; font-size: 12px; font-style: italic; }
 </style>
 
@@ -110,11 +107,7 @@
         </tr>
         <tr>
             <td>
-                <div class="s-box">
-                    <div class="s-who">{{ $leave->civility }} {{ $person }}</div>
-                    <img src="{{ $leave->signature }}" alt="Signature">
-                    <div class="s-when">{{ $leave->created_at->format('d/m/Y H:i:s') }}(UTC{{ $leave->created_at->format('P') }}) &nbsp; <b>{{ $organisation }}</b></div>
-                </div>
+                <img class="s-stamp" src="{{ $leave->signature }}" alt="Signature">
             </td>
             <td></td><td></td><td></td><td></td>
         </tr>

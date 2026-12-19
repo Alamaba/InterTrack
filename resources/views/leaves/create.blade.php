@@ -12,7 +12,7 @@
     <div><div class="eyebrow">Demande de congé</div><h1>Ma <span>demande</span></h1><p>Remplissez la feuille, signez, puis envoyez : vos chefs la reçoivent aussitôt.</p></div>
 </div>
 
-<form method="post" action="{{ route('leaves.store') }}" class="paper stack" data-leave
+<form method="post" action="{{ route('leaves.store') }}" class="paper stack" data-leave data-signer="{{ mb_convert_case(mb_strtolower($me->name), MB_CASE_TITLE) }}"
       data-holidays='@json($holidays)' data-workdays='@json($workdays)' data-today="{{ today()->format('Y-m-d') }}" novalidate>
     @csrf
 
@@ -68,14 +68,14 @@
     <div class="paper-line"><label for="unpaid_days">Congé sans solde de</label><input id="unpaid_days" class="paper-value" type="number" name="unpaid_days" min="0" max="365" value="{{ old('unpaid_days') }}" inputmode="numeric"><span>jours</span></div>
 
     <div class="paper-sub">Signature de l'intéressé(e)</div>
-    <input type="hidden" name="signature" data-signature-value @if ($last) data-last="{{ $last->signature }}" @endif>
+    <input type="hidden" name="signature" data-signature-value @if ($me->signature) data-last="{{ $me->signature }}" @endif>
     <div class="paper-sign" data-signature-zone>
         <div class="paper-sign-empty" data-signature-empty>
             <span>@include('partials.icon', ['name' => 'pen'])</span>
-            <p class="muted small">Votre signature figurera sur la demande.</p>
+            <p class="muted small">Le cachet (nom, signature, date et heure) figurera sur la demande.</p>
             <div class="row" style="justify-content:center">
                 <button type="button" class="btn btn-dark" data-open="signature">@include('partials.icon', ['name' => 'pen']) Signer</button>
-                @if ($last)<button type="button" class="btn" data-signature-reuse>Reprendre ma dernière signature</button>@endif
+                @if ($me->signature)<button type="button" class="btn" data-signature-reuse>Signer avec ma signature</button>@else<a class="btn" href="{{ route('profile.edit') }}#signature">Enregistrer ma signature dans mon profil</a>@endif
             </div>
         </div>
         <div class="paper-sign-done" data-signature-done hidden>

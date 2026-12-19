@@ -771,6 +771,39 @@
     // Un fichier choisi s'envoie aussitôt.
     each('input[data-auto-submit]', function (input) { input.addEventListener('change', function () { if (input.files.length) input.form.submit(); }); });
 
+    // Cachet de signature : cadre ouvert, nom en haut, signature, date et heure en bas, logo de l'application.
+    function stampSignature(rawUrl, signer) {
+        return new Promise(function (resolve) {
+            var img = new Image();
+            img.onload = function () {
+                var W = 720, H = 214, c = document.createElement('canvas'); c.width = W; c.height = H;
+                var g = c.getContext('2d'), line = '#8a93a8', ink = '#10192b';
+                g.lineWidth = 2; g.strokeStyle = line; g.fillStyle = ink; g.textBaseline = 'middle';
+                var now = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }, off = -now.getTimezoneOffset();
+                var when = p(now.getDate()) + '/' + p(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds())
+                    + '(UTC' + (off < 0 ? '-' : '+') + p(Math.floor(Math.abs(off) / 60)) + ':' + p(Math.abs(off) % 60) + ')';
+                g.font = '24px Arial, Helvetica, sans-serif';
+                var lx0 = W - 176, nameX = 92, nameW = g.measureText(signer).width, whenW = g.measureText(when).width, top = 22, bottom = H - 22;
+                // Cadre : filet à gauche, en haut jusqu'au nom, en bas jusqu'à l'heure puis jusqu'au logo.
+                g.beginPath(); g.moveTo(66, top); g.lineTo(14, top); g.lineTo(8, top + 6); g.lineTo(8, bottom - 6); g.lineTo(14, bottom); g.lineTo(80, bottom); g.stroke();
+                g.beginPath(); g.moveTo(nameX + whenW + 12, bottom); g.lineTo(lx0 - 12, bottom); g.stroke();
+                g.fillText(signer, nameX - 8, top); g.fillText(when, nameX - 8, bottom);
+                // Signature : dans la zone centrale, sans la déformer.
+                var zx = 28, zy = top + 18, zw = W - 56, zh = bottom - top - 36, r = Math.min(zw / img.width, zh / img.height);
+                g.drawImage(img, zx + (zw - img.width * r) / 2, zy + (zh - img.height * r) / 2, img.width * r, img.height * r);
+                // Logo : pastille aux couleurs de l'application et son nom.
+                var lx = W - 176, ly = bottom + 17, s = 34;
+                var grad = g.createConicGradient ? g.createConicGradient(Math.PI * 0.67, lx + s / 2, ly - s / 2) : g.createLinearGradient(lx, ly - s, lx + s, ly);
+                [[0, '#ff6a3d'], [.33, '#ffb23d'], [.66, '#0e9f8a'], [1, '#ff6a3d']].forEach(function (a) { grad.addColorStop(a[0], a[1]); });
+                g.fillStyle = grad; g.beginPath(); g.roundRect ? g.roundRect(lx, ly - s, s, s, 11) : g.rect(lx, ly - s, s, s); g.fill();
+                g.fillStyle = '#ffffff'; g.beginPath(); g.arc(lx + s / 2, ly - s / 2, 7, 0, Math.PI * 2); g.fill();
+                g.fillStyle = ink; g.font = 'bold 28px Arial, Helvetica, sans-serif'; g.fillText('InterTrack', lx + s + 10, ly - s / 2 + 1);
+                resolve(c.toDataURL('image/png'));
+            };
+            img.src = rawUrl;
+        });
+    }
+
     // Fiche d'autorisation d'absence : signature dessinée, puis placée où l'on veut sur la fiche.
     each('[data-absence-sign]', function (form) {
         var page = document.querySelector('[data-sig-page]'), imgs = page.querySelectorAll('img[data-sig]');
@@ -782,38 +815,7 @@
         var signed = form.hasAttribute('data-signed'), inked = false, drawing = false;
 
 
-        // Cachet de signature : cadre ouvert, nom en haut, signature, date et heure en bas, logo de l'application.
-        function stamp(rawUrl) {
-            return new Promise(function (resolve) {
-                var img = new Image();
-                img.onload = function () {
-                    var W = 720, H = 214, c = document.createElement('canvas'); c.width = W; c.height = H;
-                    var g = c.getContext('2d'), line = '#8a93a8', ink = '#10192b';
-                    g.lineWidth = 2; g.strokeStyle = line; g.fillStyle = ink; g.textBaseline = 'middle';
-                    var now = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }, off = -now.getTimezoneOffset();
-                    var when = p(now.getDate()) + '/' + p(now.getMonth() + 1) + '/' + now.getFullYear() + ' ' + p(now.getHours()) + ':' + p(now.getMinutes()) + ':' + p(now.getSeconds())
-                        + '(UTC' + (off < 0 ? '-' : '+') + p(Math.floor(Math.abs(off) / 60)) + ':' + p(Math.abs(off) % 60) + ')';
-                    g.font = '24px Arial, Helvetica, sans-serif';
-                    var lx0 = W - 176, nameX = 92, nameW = g.measureText(signer).width, whenW = g.measureText(when).width, top = 22, bottom = H - 22;
-                    // Cadre : filet à gauche, en haut jusqu'au nom, en bas jusqu'à l'heure puis jusqu'au logo.
-                    g.beginPath(); g.moveTo(66, top); g.lineTo(14, top); g.lineTo(8, top + 6); g.lineTo(8, bottom - 6); g.lineTo(14, bottom); g.lineTo(80, bottom); g.stroke();
-                    g.beginPath(); g.moveTo(nameX + whenW + 12, bottom); g.lineTo(lx0 - 12, bottom); g.stroke();
-                    g.fillText(signer, nameX - 8, top); g.fillText(when, nameX - 8, bottom);
-                    // Signature : dans la zone centrale, sans la déformer.
-                    var zx = 28, zy = top + 18, zw = W - 56, zh = bottom - top - 36, r = Math.min(zw / img.width, zh / img.height);
-                    g.drawImage(img, zx + (zw - img.width * r) / 2, zy + (zh - img.height * r) / 2, img.width * r, img.height * r);
-                    // Logo : pastille aux couleurs de l'application et son nom.
-                    var lx = W - 176, ly = bottom + 17, s = 34;
-                    var grad = g.createConicGradient ? g.createConicGradient(Math.PI * 0.67, lx + s / 2, ly - s / 2) : g.createLinearGradient(lx, ly - s, lx + s, ly);
-                    [[0, '#ff6a3d'], [.33, '#ffb23d'], [.66, '#0e9f8a'], [1, '#ff6a3d']].forEach(function (a) { grad.addColorStop(a[0], a[1]); });
-                    g.fillStyle = grad; g.beginPath(); g.roundRect ? g.roundRect(lx, ly - s, s, s, 11) : g.rect(lx, ly - s, s, s); g.fill();
-                    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(lx + s / 2, ly - s / 2, 7, 0, Math.PI * 2); g.fill();
-                    g.fillStyle = ink; g.font = 'bold 28px Arial, Helvetica, sans-serif'; g.fillText('InterTrack', lx + s + 10, ly - s / 2 + 1);
-                    resolve(c.toDataURL('image/png'));
-                };
-                img.src = rawUrl;
-            });
-        }
+        function stamp(rawUrl) { return stampSignature(rawUrl, signer); }
 
         function slipOf(img) { return img.parentElement; }
         function clamp() {
@@ -983,7 +985,7 @@
         var dialog = document.getElementById('signature'), pad = dialog.querySelector('canvas'), ctx = pad.getContext('2d');
         var value = form.querySelector('[data-signature-value]'), empty = form.querySelector('[data-signature-empty]');
         var done = form.querySelector('[data-signature-done]'), preview = form.querySelector('[data-signature-preview]');
-        var drawing = false, inked = false;
+        var drawing = false, inked = false, signer = form.dataset.signer || '';
 
         function reset() {
             ctx.clearRect(0, 0, pad.width, pad.height);
@@ -1009,12 +1011,12 @@
         dialog.querySelector('[data-signature-erase]').addEventListener('click', reset);
         dialog.querySelector('[data-signature-save]').addEventListener('click', function () {
             if (!inked) return;
-            show(pad.toDataURL('image/png'));
+            stampSignature(pad.toDataURL('image/png'), signer).then(show);
             dialog.close();
         });
         form.querySelector('[data-signature-clear]').addEventListener('click', function () { show(''); });
         var reuse = form.querySelector('[data-signature-reuse]');
-        if (reuse) reuse.addEventListener('click', function () { show(value.dataset.last); });
+        if (reuse) reuse.addEventListener('click', function () { stampSignature(value.dataset.last, signer).then(show); });
         reset();
         if (value.value) show(value.value);
 

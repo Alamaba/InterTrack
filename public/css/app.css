@@ -741,7 +741,7 @@ html[data-theme=dark] .interim-form legend .num{background:#eef1f8;color:#10192b
 .paper-sign{border:1px dashed #8d96ab;border-radius:14px;padding:18px;background:#f7f8fb}
 .paper-sign-empty{display:grid;gap:8px;justify-items:center;text-align:center}
 .paper-sign-empty>span{color:#8d96ab}
-.paper-sign-done img{display:block;max-width:280px;width:100%;height:auto;margin:0 auto 10px;background:#fff;border-radius:8px}
+.paper-sign-done img{display:block;max-width:380px;width:100%;height:auto;margin:0 auto 10px;background:#fff;border-radius:8px}
 .paper .notice{margin:0}
 @media (max-width:620px){.paper-line{flex-wrap:wrap}.paper-line>.paper-value{flex-basis:100%}.paper-dates{flex-wrap:nowrap}}
 .signature-dialog{width:min(680px,94vw)}
