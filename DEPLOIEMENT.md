@@ -247,6 +247,35 @@ schtasks /query /tn "InterTrack" /v /fo list
 
 « Dernier résultat » doit valoir `0`. Aucune fenêtre ni aucun autre service n'est nécessaire.
 
+### Variante : un service Windows permanent (NSSM)
+
+Au lieu de la tâche planifiée, la commande `php artisan schedule:work` peut tourner en continu : elle déclenche elle-même les tâches chaque minute (alertes de retard, courriel des ouvertures de session à 15 h…). Installez-la comme **service Windows** avec [NSSM](https://nssm.cc/download) pour qu'elle démarre avec le serveur et redémarre seule si elle s'arrête. **Choisissez l'une ou l'autre : ne gardez pas la tâche planifiée en même temps.**
+
+1. Téléchargez NSSM, puis copiez `win64\nssm.exe` dans `C:\Tools\` (par exemple).
+2. Dans une invite de commandes **administrateur** :
+
+```bat
+C:\Tools\nssm.exe install InterTrackScheduler "C:\PHP\php.exe" "C:\inetpub\intertrack\artisan schedule:work"
+C:\Tools\nssm.exe set InterTrackScheduler AppDirectory "C:\inetpub\intertrack"
+C:\Tools\nssm.exe set InterTrackScheduler DisplayName "InterTrack - planificateur"
+C:\Tools\nssm.exe set InterTrackScheduler Start SERVICE_AUTO_START
+C:\Tools\nssm.exe set InterTrackScheduler AppExit Default Restart
+C:\Tools\nssm.exe set InterTrackScheduler AppRestartDelay 5000
+C:\Tools\nssm.exe set InterTrackScheduler AppStdout "C:\inetpub\intertrack\storage\logs\scheduler.log"
+C:\Tools\nssm.exe set InterTrackScheduler AppStderr "C:\inetpub\intertrack\storage\logs\scheduler.log"
+C:\Tools\nssm.exe set InterTrackScheduler AppRotateFiles 1
+C:\Tools\nssm.exe set InterTrackScheduler AppRotateBytes 5000000
+C:\Tools\nssm.exe start InterTrackScheduler
+```
+
+3. Vérification : `sc query InterTrackScheduler` doit afficher `RUNNING`, et `storage\logs\scheduler.log` montre une ligne par tâche exécutée. Pour un essai complet, déposez une demande d'ouverture de session puis regardez le journal à l'heure limite (ou lancez `php artisan sessions:send --force`).
+
+À savoir :
+
+- **Après chaque mise à jour du code**, redémarrez le service (`C:\Tools\nssm.exe restart InterTrackScheduler`) : le processus garde en mémoire le code chargé au démarrage. Faites-le aussi après un `php artisan config:cache`.
+- Le service tourne par défaut sous le compte système, qui peut écrire dans `storage`. Si vous le faites tourner sous un autre compte (`nssm set InterTrackScheduler ObjectName …`), donnez-lui les droits d'écriture sur `storage` et `bootstrap\cache`.
+- Arrêt et suppression : `nssm stop InterTrackScheduler` puis `nssm remove InterTrackScheduler confirm`.
+
 ## 12. Première configuration dans l'application
 
 1. Ouvrez `https://intertrack.mondomaine.com` et connectez-vous avec `admin` / `admin12345`.
@@ -273,7 +302,7 @@ Suivez la section « Connexion avec l'annuaire » du `README.md` : certificat da
 - [ ] `https://intertrack.mondomaine.com/.env` renvoie une erreur 404.
 - [ ] Un agent signale un départ et son chef le voit.
 - [ ] Notifications → **Activer** → **Envoyer un test** : la notification arrive.
-- [ ] La tâche planifiée a un dernier résultat `0`.
+- [ ] La tâche planifiée a un dernier résultat `0` (ou le service `InterTrackScheduler` est `RUNNING`).
 - [ ] Une photo de profil peut être envoyée.
 - [ ] Le mot de passe `admin12345` ne fonctionne plus.
 - [ ] La double authentification de l'administrateur est active.
