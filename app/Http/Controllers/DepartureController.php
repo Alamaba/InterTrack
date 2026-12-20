@@ -92,7 +92,7 @@ class DepartureController extends Controller
             'destination' => ['nullable', 'required_if:type,professionnel', 'string', 'max:150'],
             'reason' => ['required', 'string', 'max:500'],
             'planned_start_at' => ['nullable', 'date', 'after_or_equal:'.now()->subMinutes(5)->format('Y-m-d H:i:s'), 'before:expected_return_at'],
-            'expected_return_at' => ['required', 'date', 'after:now', 'before_or_equal:'.$closes->format('Y-m-d H:i:s')],
+            'expected_return_at' => ['nullable', 'required_if:type,personnel', 'date', 'after:now', 'before_or_equal:'.$closes->format('Y-m-d H:i:s')],
         ], [
             'destination.required_if' => 'Le lieu est obligatoire pour une intervention professionnelle.',
             'planned_start_at.after_or_equal' => 'L\'heure de départ ne peut pas être passée.',
@@ -102,8 +102,10 @@ class DepartureController extends Controller
 
         $personal = $data['type'] === DepartureType::Personnel->value;
         // L'heure de départ souhaitée n'a de sens que pour une demande à valider.
+        // Une sortie professionnelle n'a pas d'heure de retour : elle se clôt au « Je suis rentré(e) ».
         if (! $personal) {
             $data['planned_start_at'] = null;
+            $data['expected_return_at'] = null;
         }
 
         $created = DB::transaction(function () use ($request, $data, $personal) {
@@ -124,8 +126,7 @@ class DepartureController extends Controller
             if ($personal) {
                 Alerts::toChiefs($departure, 'Nouvelle demande personnelle', "{$me->name} attend votre validation.");
             } else {
-                $back = $departure->expected_return_at->format('H:i');
-                Alerts::toChiefs($departure, 'Départ en intervention', "{$me->name} est parti(e) : {$departure->destination}, retour prévu à {$back}.", 'dashboard');
+                Alerts::toChiefs($departure, 'Départ en intervention', "{$me->name} est parti(e) : {$departure->destination}.", 'dashboard');
             }
 
             return true;
@@ -227,7 +228,7 @@ class DepartureController extends Controller
     public function cancel(Request $request, Departure $departure)
     {
         abort_unless($departure->user_id === $request->user()->id, 403);
-        abort_unless($departure->status === DepartureStatus::EnAttente, 409, 'Seule une demande en attente peut être annulée.');
+        abort_unless(in_array($departure->status, [DepartureStatus::EnAttente, DepartureStatus::Approuve], true), 409, 'Seule une demande en attente peut être annulée.');
 
         $departure->update(['status' => DepartureStatus::Annule]);
 

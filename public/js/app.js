@@ -327,6 +327,7 @@
             form.querySelector('[data-destination-label]').textContent = personal ? 'Lieu (facultatif)' : 'Où allez-vous ?';
             form.querySelector('[data-personal-hint]').hidden = !personal;
             form.querySelector('[data-planned]').hidden = !personal;
+            form.querySelector('[data-return]').hidden = !personal;
             form.querySelector('[data-submit]').textContent = personal ? 'Envoyer la demande' : 'Signaler mon départ';
             each('[data-for]', function (group) { group.hidden = group.dataset.for !== type; }, form);
         }

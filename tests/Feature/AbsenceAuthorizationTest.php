@@ -57,6 +57,55 @@ class AbsenceAuthorizationTest extends TestCase
         ])->assertSessionHasErrors('planned_start_at');
     }
 
+    public function test_an_approved_departure_starts_only_at_the_planned_time(): void
+    {
+        $this->travelTo(now()->setTime(9, 0));
+        $departure = $this->pending();
+        $departure->update(['planned_start_at' => now()->setTime(10, 0), 'expected_return_at' => now()->setTime(12, 0)]);
+
+        $this->actingAs($this->user('chef.reseau'))->post(route('validations.approve', $departure));
+        $departure->refresh();
+        $this->assertSame(DepartureStatus::Approuve, $departure->status);
+        $this->assertNull($departure->departed_at);
+        $this->assertTrue($departure->hasAuthorization());
+
+        // Le chef ne voit pas encore ce collègue dehors.
+        \App\Support\Alerts::startDue();
+        $this->assertSame(DepartureStatus::Approuve, $departure->fresh()->status);
+
+        $this->actingAs($this->user('fatouma'))->get(route('dashboard'))->assertSee('Départ autorisé à 10:00');
+
+        $this->travelTo(now()->setTime(10, 1));
+        \App\Support\Alerts::startDue();
+        $departure->refresh();
+        $this->assertSame(DepartureStatus::EnCours, $departure->status);
+        $this->assertSame('10:00', $departure->departed_at->format('H:i'));
+    }
+
+    public function test_a_professional_departure_has_no_return_time_until_the_agent_is_back(): void
+    {
+        $this->travelTo(now()->setTime(9, 0));
+        $agent = $this->user('fatouma');
+
+        $this->actingAs($agent)->post(route('departures.store'), ['type' => 'professionnel', 'destination' => 'Mairie', 'reason' => 'Dépannage'])
+            ->assertSessionHasNoErrors();
+        $departure = $agent->openDeparture()->firstOrFail();
+        $this->assertNull($departure->expected_return_at);
+        $this->assertSame(DepartureStatus::EnCours, $departure->status);
+
+        $this->get(route('dashboard'))->assertOk()->assertSee('Je suis rentré');
+        $this->actingAs($this->user('chef.reseau'))->get(route('dashboard'))->assertOk();
+        $this->travelTo(now()->setTime(13, 0));
+        \App\Support\Alerts::maintain();
+        $this->assertFalse($departure->fresh()->isLate());
+
+        $this->actingAs($agent)->post(route('departures.return', $departure))->assertRedirect();
+        $this->assertSame(DepartureStatus::Termine, $departure->fresh()->status);
+
+        // Une demande personnelle garde l'heure de retour obligatoire.
+        $this->post(route('departures.store'), ['type' => 'personnel', 'reason' => 'Rendez-vous'])->assertSessionHasErrors('expected_return_at');
+    }
+
     public function test_the_sheet_exists_only_once_the_departure_is_approved(): void
     {
         $departure = $this->pending();

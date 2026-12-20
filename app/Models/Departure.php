@@ -99,7 +99,7 @@ class Departure extends Model
         $calendar = WorkCalendar::get();
         $end = $calendar->day(now())[1] ?? null;
 
-        return $end !== null && $this->expected_return_at->max(now()) < $end;
+        return $this->expected_return_at !== null && $end !== null && $this->expected_return_at->max(now()) < $end;
     }
 
     /** Minutes de retard, comptées pendant les heures de travail seulement. */
@@ -107,7 +107,7 @@ class Departure extends Model
     {
         $until = $this->status === DepartureStatus::EnCours ? now() : $this->returned_at;
 
-        return $until && $until > $this->expected_return_at
+        return $until && $this->expected_return_at && $until > $this->expected_return_at
             ? WorkCalendar::get()->minutesBetween($this->expected_return_at, $until)
             : 0;
     }
@@ -124,7 +124,7 @@ class Departure extends Model
         $start = $this->departed_at ?? $this->created_at;
         $end = WorkCalendar::get()->day($start)[1] ?? null;
 
-        return $end && $end > $start ? $end : $this->expected_return_at->max($start);
+        return $end && $end > $start ? $end : ($this->expected_return_at ?? $start)->max($start);
     }
 
     /** Chefs ayant autorité sur ce départ : eux seuls voient les détails d'un départ personnel. */
@@ -161,7 +161,7 @@ class Departure extends Model
     public function hasAuthorization(): bool
     {
         return $this->type === DepartureType::Personnel && $this->validated_at !== null
-            && in_array($this->status, [DepartureStatus::EnCours, DepartureStatus::Termine], true);
+            && in_array($this->status, [DepartureStatus::Approuve, DepartureStatus::EnCours, DepartureStatus::Termine], true);
     }
 
     /** L'intéressé, ceux dont il dépend et celui qui a approuvé. */

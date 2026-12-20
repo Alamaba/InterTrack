@@ -1,8 +1,9 @@
 @php
     $details = $departure->detailsVisibleTo($me);
     $calendar = \App\Support\WorkCalendar::get();
-    $total = max(1, $calendar->minutesBetween($departure->departed_at, $departure->expected_return_at));
-    $progress = $departure->isLate() ? 100 : min(100, max(5, $calendar->minutesBetween($departure->departed_at, now()) / $total * 100));
+    $back = $departure->expected_return_at;
+    $total = $back ? max(1, $calendar->minutesBetween($departure->departed_at, $back)) : 1;
+    $progress = ! $back ? 100 : ($departure->isLate() ? 100 : min(100, max(5, $calendar->minutesBetween($departure->departed_at, now()) / $total * 100)));
     $personal = $departure->type->value === 'personnel';
 @endphp
 <article @class(['ticket', 'late' => $departure->isLate()])>
@@ -27,13 +28,18 @@
         <div class="times">
             <div><div class="muted small">Départ</div><span class="time">{{ $departure->departed_at->format('H:i') }}</span></div>
             <div style="text-align:right">
-                <div class="muted small">Retour {{ $departure->expected_return_at->isToday() ? 'prévu' : 'le '.$departure->expected_return_at->format('d/m') }}</div>
-                <span class="time">{{ $departure->expected_return_at->format('H:i') }}</span>
+                @if ($back)
+                    <div class="muted small">Retour {{ $back->isToday() ? 'prévu' : 'le '.$back->format('d/m') }}</div>
+                    <span class="time">{{ $back->format('H:i') }}</span>
+                @else
+                    <div class="muted small">Retour</div>
+                    <span class="time">—</span>
+                @endif
             </div>
         </div>
         <div class="bar"><i style="width: {{ round($progress) }}%"></i></div>
         <div class="row between">
-            <div class="countdown">@include('partials.icon', ['name' => 'clock']) <span data-until="{{ $departure->expected_return_at->timestamp }}" data-late="{{ $departure->lateMinutes() }}">{{ $departure->isLate() ? 'En retard' : 'En cours' }}</span></div>
+            <div class="countdown">@include('partials.icon', ['name' => 'clock']) @if ($back)<span data-until="{{ $back->timestamp }}" data-late="{{ $departure->lateMinutes() }}">{{ $departure->isLate() ? 'En retard' : 'En cours' }}</span>@else<span>En mission</span>@endif</div>
             @if ($departure->extended_minutes)<span class="badge b-neutral">Prolongé de {{ \App\Models\Departure::duration($departure->extended_minutes) }}</span>@endif
         </div>
         @if ($departure->isManagedBy($me))

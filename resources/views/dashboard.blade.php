@@ -44,12 +44,19 @@
             <span class="pill"><span class="dot wait"></span> En attente de validation</span>
             <p style="margin-top:10px">{{ $mine->reason }} · @if ($mine->planned_start_at)départ souhaité à {{ $mine->planned_start_at->format('H:i') }}, @endif retour prévu à {{ $mine->expected_return_at->format('H:i') }}. Ne partez pas avant l'accord de votre chef.</p>
             <form method="post" action="{{ route('departures.cancel', $mine) }}" data-confirm="Annuler votre demande ?">@csrf<button class="btn btn-ghost">Annuler la demande</button></form>
+        @elseif ($status === \App\Enums\DepartureStatus::Approuve)
+            <span class="pill"><span class="dot"></span> Départ autorisé à {{ $mine->planned_start_at->format('H:i') }}</span>
+            <p style="margin-top:10px">{{ $mine->destination ?: $mine->reason }} · retour prévu à {{ $mine->expected_return_at->format('H:i') }}. Ne partez pas avant {{ $mine->planned_start_at->format('H\hi') }}.</p>
+            @if ($mine->hasAuthorization())<p style="margin-top:10px"><a class="btn btn-sm" href="{{ $mine->authorizationUrlFor(auth()->user()) }}">@include('partials.icon', ['name' => 'download']) Fiche d'autorisation</a></p>@endif
+            <form method="post" action="{{ route('departures.cancel', $mine) }}" data-confirm="Annuler votre départ ?">@csrf<button class="btn btn-ghost">Annuler le départ</button></form>
         @else
             <span class="pill"><span class="dot away"></span> {{ $mine->type->label() }} · depuis {{ $mine->departed_at->format('H:i') }}</span>
-            <p style="margin-top:10px">{{ $mine->destination ?: $mine->reason }} · <strong data-until="{{ $mine->expected_return_at->timestamp }}" data-late="{{ $mine->lateMinutes() }}">retour à {{ $mine->expected_return_at->format('H:i') }}</strong></p>
+            <p style="margin-top:10px">{{ $mine->destination ?: $mine->reason }}@if ($mine->expected_return_at) · <strong data-until="{{ $mine->expected_return_at->timestamp }}" data-late="{{ $mine->lateMinutes() }}">retour à {{ $mine->expected_return_at->format('H:i') }}</strong>@else · <strong>retour à signaler</strong>@endif</p>
             @if ($mine->hasAuthorization())<p style="margin-top:10px"><a class="btn btn-sm" href="{{ $mine->authorizationUrlFor(auth()->user()) }}">@include('partials.icon', ['name' => 'download']) Fiche d'autorisation</a></p>@endif
             <form method="post" action="{{ route('departures.return', $mine) }}">@csrf<button class="btn btn-primary btn-lg">@include('partials.icon', ['name' => 'check']) Je suis rentré(e)</button></form>
-            @if (! $mine->canBeExtended())
+            @if (! $mine->expected_return_at)
+                <p class="small" style="margin-top:14px">Cliquez sur « Je suis rentré(e) » dès votre retour.</p>
+            @elseif (! $mine->canBeExtended())
                 <p class="small" style="margin-top:14px">Retour prévu à la fin de la journée : confirmez-le avant de partir.</p>
             @elseif ($mine->extension_requested)
                 <p class="small" style="margin-top:14px">Prolongation de {{ \App\Models\Departure::duration($mine->extension_requested) }} en attente de validation.</p>

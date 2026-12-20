@@ -33,7 +33,7 @@ class DashboardController extends Controller
 
         // Une demande en attente ne compte pas comme une absence.
         $out = $members->filter(fn (User $u) => $u->openDeparture?->status === DepartureStatus::EnCours)
-            ->sortBy(fn (User $u) => $u->openDeparture->expected_return_at)
+            ->sortBy(fn (User $u) => $u->openDeparture->expected_return_at?->timestamp ?? PHP_INT_MAX)
             ->values();
 
         $services = Service::with(['department', 'sections' => fn ($q) => $q->orderBy('name')])

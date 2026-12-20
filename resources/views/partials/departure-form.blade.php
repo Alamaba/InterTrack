@@ -18,7 +18,7 @@
 
     @if ($last)
         <button type="button" class="repeat" data-repeat data-type="{{ $last->type->value }}" data-motive="{{ $clean($last->reason) }}" data-destination="{{ $last->destination }}"
-            data-length="{{ max(15, min(480, $calendar->minutesBetween($last->departed_at ?? $last->created_at, $last->expected_return_at) - $last->extended_minutes)) }}">
+            data-length="{{ $last->expected_return_at ? max(15, min(480, $calendar->minutesBetween($last->departed_at ?? $last->created_at, $last->expected_return_at) - $last->extended_minutes)) : 60 }}">
             @include('partials.icon', ['name' => 'repeat'])
             <span class="grow"><strong>Refaire mon dernier départ</strong><span class="muted small">{{ $last->type->label() }} · {{ $last->destination ?: $clean($last->reason) }}</span></span>
         </button>
@@ -63,7 +63,7 @@
         </div>
         <input id="planned_start_at" type="datetime-local" name="planned_start_at" value="{{ old('planned_start_at') }}">
     </div>
-    <div class="field">
+    <div class="field" data-return>
         <label for="expected_return_at">Retour prévu</label>
         <div class="chips">
             @foreach ([30 => '30 min', 60 => '1 h', 120 => '2 h', 240 => '4 h'] as $minutes => $label)

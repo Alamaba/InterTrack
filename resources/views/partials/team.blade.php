@@ -19,7 +19,7 @@
                     <div class="muted small">{{ $person->role->label() }}{{ in_array($person->id, $deputies, true) ? ' · intérim' : '' }}</div>
                 </div>
                 @if ($current)
-                    <span class="badge b-{{ $current->type->value }}">{{ $current->type->label() }} · {{ $current->expected_return_at->format('H:i') }}</span>
+                    <span class="badge b-{{ $current->type->value }}">{{ $current->type->label() }}@if ($current->expected_return_at) · {{ $current->expected_return_at->format('H:i') }}@endif</span>
                 @endif
                 @if ($person->phone && ! $person->is($me))
                     <a class="call" href="tel:{{ $person->phone }}" title="{{ $person->phone }}" aria-label="Appeler {{ $person->name }}">@include('partials.icon', ['name' => 'phone'])</a>

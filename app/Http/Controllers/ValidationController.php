@@ -53,7 +53,11 @@ class ValidationController extends Controller
             'w' => ['required', 'numeric', 'between:8,60'],
         ]) : null;
 
-        $changes = ['status' => DepartureStatus::EnCours, 'departed_at' => now()];
+        // Heure de départ souhaitée pas encore arrivée : le départ ne démarre qu'à cette heure (voir Alerts::startDue).
+        $later = $departure->planned_start_at && $departure->planned_start_at->isFuture();
+        $changes = $later
+            ? ['status' => DepartureStatus::Approuve, 'departed_at' => null]
+            : ['status' => DepartureStatus::EnCours, 'departed_at' => now()];
         $image = null;
 
         if ($signed) {
@@ -70,7 +74,7 @@ class ValidationController extends Controller
         $this->decide($request, $departure, $changes);
 
 
-        Alerts::toOwner($departure->fresh(), 'Départ approuvé', 'Vous pouvez partir.', 'ok');
+        Alerts::toOwner($departure->fresh(), 'Départ approuvé', $later ? 'Vous pouvez partir à '.$departure->planned_start_at->format('H:i').'.' : 'Vous pouvez partir.', 'ok');
 
         return ($signed ? redirect()->route('validations.index') : back())
             ->with('success', $signed ? 'Départ approuvé et fiche signée.' : 'Départ approuvé.')->with('fx', 'approve')

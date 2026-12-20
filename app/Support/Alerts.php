@@ -119,6 +119,7 @@ class Alerts
     public static function maintain(): void
     {
         self::closeForgotten();
+        self::startDue();
         self::scanLate();
     }
 
@@ -143,6 +144,13 @@ class Alerts
             }
         }
 
+        // Un départ autorisé mais jamais commencé ne reste pas ouvert au-delà de sa journée.
+        foreach (Departure::with('user')->where('status', DepartureStatus::Approuve)->get() as $departure) {
+            if (now() >= $departure->closingTime() && Departure::whereKey($departure->id)->where('status', DepartureStatus::Approuve)->update(['status' => DepartureStatus::Annule])) {
+                self::toOwner($departure, 'Départ expiré', 'Votre départ autorisé n\'a pas eu lieu avant la fin de la journée.', 'late');
+            }
+        }
+
         // Une demande restée sans réponse à la fin de sa journée n'a plus d'objet.
         foreach (Departure::with('user')->where('status', DepartureStatus::EnAttente)->get() as $departure) {
             if (now() < $departure->closingTime()) {
@@ -151,6 +159,21 @@ class Alerts
 
             if (Departure::whereKey($departure->id)->where('status', DepartureStatus::EnAttente)->update(['status' => DepartureStatus::Annule])) {
                 self::toOwner($departure, 'Demande expirée', 'Votre demande n\'a pas été traitée avant la fin de la journée.', 'late');
+            }
+        }
+    }
+
+    /** Fait démarrer les départs autorisés dont l'heure de départ souhaitée est arrivée. */
+    public static function startDue(): void
+    {
+        $due = Departure::with('user')->where('status', DepartureStatus::Approuve)->where('planned_start_at', '<=', now())->get();
+
+        foreach ($due as $departure) {
+            $claimed = Departure::whereKey($departure->id)->where('status', DepartureStatus::Approuve)
+                ->update(['status' => DepartureStatus::EnCours, 'departed_at' => $departure->planned_start_at->max($departure->validated_at ?? $departure->planned_start_at)]);
+
+            if ($claimed) {
+                self::toOwner($departure, 'C\'est l\'heure', 'Votre départ autorisé commence : vous pouvez partir.', 'ok');
             }
         }
     }

@@ -74,11 +74,12 @@
                     @endif
                 </div>
                 <div>
-                    <div class="time">{{ $departure->departed_at?->format('H:i') ?? '--:--' }} → {{ ($departure->returned_at ?? $departure->expected_return_at)->format('H:i') }}</div>
+                    <div class="time">{{ ($departure->departed_at ?? $departure->planned_start_at)?->format('H:i') ?? '--:--' }} → {{ ($departure->returned_at ?? $departure->expected_return_at)?->format('H:i') ?? '--:--' }}</div>
                     <div class="muted small">
                         @if ($departure->return_unconfirmed) Clôturé à la fin de journée
                         @elseif ($departure->returned_at && $departure->departed_at) Durée {{ \App\Models\Departure::duration($departure->workedMinutes()) }}
-                        @else Retour prévu le {{ $departure->expected_return_at->format('d/m') }} @endif
+                        @elseif ($departure->expected_return_at) Retour prévu le {{ $departure->expected_return_at->format('d/m') }}
+                        @else En cours, retour non signalé @endif
                     </div>
                 </div>
                 <div class="end">
