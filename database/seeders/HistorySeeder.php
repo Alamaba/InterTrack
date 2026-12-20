@@ -17,11 +17,17 @@ class HistorySeeder extends Seeder
 {
     public const MARK = '[Exemple]';
 
+    /** Motif LIKE du préfixe : sous SQL Server, « [ » ouvre une classe de caractères et doit être protégé. */
+    public static function pattern(): string
+    {
+        return (\Illuminate\Support\Facades\DB::getDriverName() === 'sqlsrv' ? '[[]Exemple]' : self::MARK).'%';
+    }
+
     private const ACCOUNTS = ['chef.reseau', 'ali', 'fatouma', 'chef.support', 'idris', 'hodan'];
 
     public function run(): void
     {
-        if (Departure::where('reason', 'like', self::MARK.'%')->exists()) {
+        if (Departure::where('reason', 'like', self::pattern())->exists()) {
             $this->command?->warn('L\'historique d\'exemple est déjà présent : rien n\'a été ajouté.');
 
             return;
@@ -63,7 +69,7 @@ class HistorySeeder extends Seeder
             }
         });
 
-        $this->command?->info(Departure::where('reason', 'like', self::MARK.'%')->count().' départs d\'exemple ajoutés.');
+        $this->command?->info(Departure::where('reason', 'like', self::pattern())->count().' départs d\'exemple ajoutés.');
     }
 
     private function departure(User $person, $day): void

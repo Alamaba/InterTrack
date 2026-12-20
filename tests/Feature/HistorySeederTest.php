@@ -21,7 +21,7 @@ class HistorySeederTest extends TestCase
         $this->seed(HistorySeeder::class);
 
         $calendar = WorkCalendar::get();
-        $samples = Departure::where('reason', 'like', HistorySeeder::MARK.'%')->get();
+        $samples = Departure::where('reason', 'like', HistorySeeder::pattern())->get();
         $this->assertGreaterThan(50, $samples->count());
 
         foreach ($samples->whereNotNull('departed_at') as $d) {

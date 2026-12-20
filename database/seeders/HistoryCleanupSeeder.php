@@ -10,7 +10,7 @@ class HistoryCleanupSeeder extends Seeder
 {
     public function run(): void
     {
-        $count = Departure::where('reason', 'like', HistorySeeder::MARK.'%')->delete();
+        $count = Departure::where('reason', 'like', HistorySeeder::pattern())->delete();
 
         $this->command?->info($count.' départs d\'exemple supprimés.');
     }

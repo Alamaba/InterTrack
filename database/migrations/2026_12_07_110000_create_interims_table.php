@@ -17,7 +17,7 @@ return new class extends Migration
             $table->date('starts_on');
             $table->date('ends_on');
             $table->dateTime('ended_at')->nullable();
-            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('created_by')->nullable()->constrained('users')->noActionOnDelete();
             $table->timestamps();
         });
     }

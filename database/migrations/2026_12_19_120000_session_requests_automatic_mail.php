@@ -22,7 +22,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('session_requests', function (Blueprint $table) {
-            $table->foreignId('decided_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('decided_by')->nullable()->constrained('users')->noActionOnDelete();
             $table->timestamp('decided_at')->nullable();
             $table->string('decision_note', 300)->nullable();
         });

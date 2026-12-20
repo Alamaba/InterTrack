@@ -56,9 +56,10 @@ class DepartureTest extends TestCase
         $this->get(route('admin.users.create'))->assertOk();
         $this->get(route('admin.users.edit', $this->user('ali')))->assertOk();
 
-        foreach (['departements', 'services', 'sections'] as $kind) {
+        foreach (['departements' => 'departments', 'services' => 'services', 'sections' => 'sections'] as $kind => $table) {
             $this->get(route('admin.structure.index', $kind))->assertOk();
-            $this->get(route('admin.structure.edit', [$kind, 1]))->assertOk();
+            // Le premier identifiant n'est pas toujours 1 (SQL Server ne remet pas ses compteurs à zéro).
+            $this->get(route('admin.structure.edit', [$kind, \Illuminate\Support\Facades\DB::table($table)->min('id')]))->assertOk();
         }
     }
 

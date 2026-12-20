@@ -11,8 +11,8 @@ return new class extends Migration
         Schema::create('leave_requests', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('service_id')->constrained()->restrictOnDelete();
-            $table->foreignId('section_id')->nullable()->constrained()->restrictOnDelete();
+            $table->foreignId('service_id')->constrained()->noActionOnDelete();
+            $table->foreignId('section_id')->nullable()->constrained()->noActionOnDelete();
 
             // Ce qui figure sur le papier, tel qu'il a été signé.
             $table->string('civility', 4);
@@ -28,7 +28,7 @@ return new class extends Migration
             $table->longText('signature');
 
             $table->dateTime('seen_at')->nullable();
-            $table->foreignId('seen_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('seen_by')->nullable()->constrained('users')->noActionOnDelete();
             $table->timestamps();
 
             $table->index(['service_id', 'created_at']);

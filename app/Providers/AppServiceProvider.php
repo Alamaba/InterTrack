@@ -14,6 +14,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(\App\Support\WorkCalendar::class);
+
+        \Illuminate\Database\Connection::resolverFor('sqlsrv', fn ($pdo, $database, $prefix, $config) => new \App\Database\SqlServerConnection($pdo, $database, $prefix, $config));
     }
 
     /**

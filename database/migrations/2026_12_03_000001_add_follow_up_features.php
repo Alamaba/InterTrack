@@ -12,7 +12,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('extended_minutes')->default(0);
             $table->unsignedSmallInteger('extension_requested')->nullable();
             $table->string('extension_note', 150)->nullable();
-            $table->foreignId('closed_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('closed_by')->nullable()->constrained('users')->noActionOnDelete();
             $table->dateTime('late_notified_at')->nullable();
         });
 

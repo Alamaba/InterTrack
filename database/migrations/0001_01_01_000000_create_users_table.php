@@ -16,7 +16,7 @@ return new class extends Migration
 
         Schema::create('services', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('department_id')->constrained()->restrictOnDelete();
+            $table->foreignId('department_id')->constrained()->noActionOnDelete();
             $table->string('name');
             $table->timestamps();
             $table->unique(['department_id', 'name']);
@@ -24,7 +24,7 @@ return new class extends Migration
 
         Schema::create('sections', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('service_id')->constrained()->restrictOnDelete();
+            $table->foreignId('service_id')->constrained()->noActionOnDelete();
             $table->string('name');
             $table->timestamps();
             $table->unique(['service_id', 'name']);
@@ -36,9 +36,9 @@ return new class extends Migration
             $table->string('username')->unique();
             $table->string('phone', 30)->nullable();
             $table->string('role', 30)->index();
-            $table->foreignId('department_id')->nullable()->constrained()->restrictOnDelete();
-            $table->foreignId('service_id')->nullable()->constrained()->restrictOnDelete();
-            $table->foreignId('section_id')->nullable()->constrained()->restrictOnDelete();
+            $table->foreignId('department_id')->nullable()->constrained()->noActionOnDelete();
+            $table->foreignId('service_id')->nullable()->constrained()->noActionOnDelete();
+            $table->foreignId('section_id')->nullable()->constrained()->noActionOnDelete();
             $table->boolean('is_active')->default(true);
             $table->string('password');
             $table->rememberToken();
@@ -56,9 +56,9 @@ return new class extends Migration
 
         Schema::create('departures', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->restrictOnDelete();
-            $table->foreignId('service_id')->constrained()->restrictOnDelete();
-            $table->foreignId('section_id')->constrained()->restrictOnDelete();
+            $table->foreignId('user_id')->constrained()->noActionOnDelete();
+            $table->foreignId('service_id')->constrained()->noActionOnDelete();
+            $table->foreignId('section_id')->constrained()->noActionOnDelete();
             $table->string('type', 20);
             $table->string('status', 20)->index();
             $table->string('destination')->nullable();
@@ -66,7 +66,7 @@ return new class extends Migration
             $table->dateTime('departed_at')->nullable();
             $table->dateTime('expected_return_at');
             $table->dateTime('returned_at')->nullable();
-            $table->foreignId('validated_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('validated_by')->nullable()->constrained('users')->noActionOnDelete();
             $table->dateTime('validated_at')->nullable();
             $table->string('refusal_reason')->nullable();
             $table->timestamps();
