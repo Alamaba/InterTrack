@@ -79,6 +79,7 @@
     </aside>
 
     <main class="main">
+        @if (config('access.relax'))<div class="notice ko" role="alert" style="margin-bottom:18px"><strong>Mode essai actif</strong> (ACCESS_RELAX) : les horaires de travail et l'heure limite des sessions sont ignorés. À retirer du <code>.env</code> avant la production.</div>@endif
         @if ($errors->any() && old('_form') !== 'departure')<div class="notice ko" role="alert" style="margin-bottom:18px">{{ $errors->first() }}</div>@endif
         @yield('content')
     </main>

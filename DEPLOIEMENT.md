@@ -304,6 +304,7 @@ Suivez la section « Connexion avec l'annuaire » du `README.md` : certificat da
 - [ ] Notifications → **Activer** → **Envoyer un test** : la notification arrive.
 - [ ] La tâche planifiée a un dernier résultat `0` (ou le service `InterTrackScheduler` est `RUNNING`).
 - [ ] Une photo de profil peut être envoyée.
+- [ ] La ligne `ACCESS_RELAX` est absente du `.env` (ou à `false`) : aucun bandeau « Mode essai actif » ne s'affiche. En `APP_ENV=production`, le mode essai est de toute façon désactivé.
 - [ ] Le mot de passe `admin12345` ne fonctionne plus.
 - [ ] La double authentification de l'administrateur est active.
 - [ ] L'horloge du serveur est synchronisée (`w32tm /query /status`) : les codes MFA en dépendent.

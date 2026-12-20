@@ -8,7 +8,8 @@ return [
 
     // MODE ESSAI (jamais en production) : ignore l'heure limite des demandes de session et les horaires de travail
     // (le service est toujours ouvert : on peut signaler un départ à toute heure) pour pouvoir tester un week-end ou le soir.
-    'relax' => (bool) env('ACCESS_RELAX', false),
+    // Garde-fou : sans effet quand APP_ENV=production, même si la ligne est restée dans le .env.
+    'relax' => env('APP_ENV') !== 'production' && (bool) env('ACCESS_RELAX', false),
 
     // Nom de l'équipe qui ouvre les sessions, tel qu'il s'affiche dans l'application.
     'team' => env('ACCESS_TEAM', 'DSI-Système'),
