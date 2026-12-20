@@ -42,7 +42,7 @@
             <a class="btn btn-primary btn-lg" href="{{ route('departures.create') }}" data-open="leave">@include('partials.icon', ['name' => 'send']) Je pars</a>
         @elseif ($status === \App\Enums\DepartureStatus::EnAttente)
             <span class="pill"><span class="dot wait"></span> En attente de validation</span>
-            <p style="margin-top:10px">{{ $mine->reason }} · retour prévu à {{ $mine->expected_return_at->format('H:i') }}. Ne partez pas avant l'accord de votre chef.</p>
+            <p style="margin-top:10px">{{ $mine->reason }} · @if ($mine->planned_start_at)départ souhaité à {{ $mine->planned_start_at->format('H:i') }}, @endif retour prévu à {{ $mine->expected_return_at->format('H:i') }}. Ne partez pas avant l'accord de votre chef.</p>
             <form method="post" action="{{ route('departures.cancel', $mine) }}" data-confirm="Annuler votre demande ?">@csrf<button class="btn btn-ghost">Annuler la demande</button></form>
         @else
             <span class="pill"><span class="dot away"></span> {{ $mine->type->label() }} · depuis {{ $mine->departed_at->format('H:i') }}</span>

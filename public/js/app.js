@@ -66,11 +66,11 @@
     function option(value, text) { var o = document.createElement('option'); o.value = value; o.textContent = text; return o; }
 
     // Heure de retour : aujourd'hui, entre maintenant et la fin de journée
-    function frenchDateTime(input, closes) {
+    function frenchDateTime(input, closes, what) {
         var box = document.createElement('div');
         box.className = 'frtime';
         var hour = document.createElement('select'), minute = document.createElement('select');
-        hour.setAttribute('aria-label', 'Heure du retour'); minute.setAttribute('aria-label', 'Minutes');
+        hour.setAttribute('aria-label', 'Heure du ' + (what || 'retour')); minute.setAttribute('aria-label', 'Minutes');
         for (var h = new Date().getHours(); h <= Number(closes.slice(0, 2)); h++) hour.appendChild(option(pad(h), pad(h) + ' h'));
         for (var m = 0; m < 60; m++) minute.appendChild(option(pad(m), pad(m) + ' min'));
         box.append(hour, minute);
@@ -320,12 +320,13 @@
 
     // Formulaire de départ
     each('[data-departure-form]', function (form) {
-        var until = form.querySelector('[name=expected_return_at]');
+        var until = form.querySelector('[name=expected_return_at]'), planned = form.querySelector('[name=planned_start_at]');
         function syncType() {
             var type = form.querySelector('input[name=type]:checked').value;
             var personal = type === 'personnel';
             form.querySelector('[data-destination-label]').textContent = personal ? 'Lieu (facultatif)' : 'Où allez-vous ?';
             form.querySelector('[data-personal-hint]').hidden = !personal;
+            form.querySelector('[data-planned]').hidden = !personal;
             form.querySelector('[data-submit]').textContent = personal ? 'Envoyer la demande' : 'Signaler mon départ';
             each('[data-for]', function (group) { group.hidden = group.dataset.for !== type; }, form);
         }
@@ -345,6 +346,12 @@
             if (!button) return;
             if (button.dataset.minutes) setDuration(button);
             if (button.hasAttribute('data-end')) { setReturn(null); each('[data-minutes], [data-end]', function (b) { b.classList.toggle('active', b === button); }, form); }
+            if (button.hasAttribute('data-start')) {
+                var from = button.dataset.start;
+                planned.value = from === '' ? '' : form.dataset.today + 'T' + clock(addWorked(minuteOfDay(new Date()), Number(from)));
+                planned.dispatchEvent(new Event('sync'));
+                each('[data-start]', function (b) { b.classList.toggle('active', b === button); }, form);
+            }
             if (button.dataset.reason) form.querySelector('[name=reason]').value = button.dataset.reason;
             if (button.dataset.place) form.querySelector('[name=destination]').value = button.dataset.place;
         });
@@ -359,6 +366,8 @@
             syncType();
         });
         frenchDateTime(until, form.dataset.closes);
+        frenchDateTime(planned, form.dataset.closes, 'départ');
+        planned.addEventListener('input', function () { each('[data-start]', function (b) { b.classList.toggle('active', b.dataset.start === '' && !planned.value); }, form); });
         until.addEventListener('input', function () { each('[data-minutes]', function (b) { b.classList.remove('active'); }, form); });
         if (!until.value) setDuration(form.querySelector('[data-minutes="60"]'));
         syncType();

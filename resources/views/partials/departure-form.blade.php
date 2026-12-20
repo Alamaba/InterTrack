@@ -53,6 +53,16 @@
         @endif
         <input id="destination" name="destination" value="{{ old('destination') }}" maxlength="150">
     </div>
+    <div class="field" data-planned hidden>
+        <label for="planned_start_at">Départ souhaité <span class="muted small">(facultatif)</span></label>
+        <div class="chips">
+            <button type="button" class="chip active" data-start="">Dès l'accord</button>
+            @foreach ([30 => '30 min', 60 => '1 h', 120 => '2 h'] as $minutes => $label)
+                <button type="button" class="chip" data-start="{{ $minutes }}">Dans {{ $label }}</button>
+            @endforeach
+        </div>
+        <input id="planned_start_at" type="datetime-local" name="planned_start_at" value="{{ old('planned_start_at') }}">
+    </div>
     <div class="field">
         <label for="expected_return_at">Retour prévu</label>
         <div class="chips">

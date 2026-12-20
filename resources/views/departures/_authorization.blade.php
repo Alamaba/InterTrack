@@ -23,7 +23,7 @@
     $quality = $user->job_title ?: $user->role->label().', '.$departure->unitName();
     // Avant l'approbation (aperçu), la fiche prend l'instant présent pour date et heure de départ.
     $issued = $departure->validated_at ?? now();
-    $left = $departure->departed_at ?? $issued;
+    $left = $departure->planned_start_at ?? $departure->departed_at ?? $issued;
     $place = $departure->destination ?: $departure->reason;
     $sig = $sig ?? null;
 @endphp

@@ -15,7 +15,7 @@
             @if ($extension)
                 <span>Demande <strong>+ {{ \App\Models\Departure::duration($departure->extension_requested) }}</strong> (retour actuel {{ $departure->expected_return_at->format('H:i') }})</span>
             @else
-                <span>Retour prévu le <strong>{{ $departure->expected_return_at->format('d/m à H:i') }}</strong></span>
+                <span>@if ($departure->planned_start_at)Départ à <strong>{{ $departure->planned_start_at->format('H:i') }}</strong>, retour @else Retour prévu @endif le <strong>{{ $departure->expected_return_at->format('d/m à H:i') }}</strong></span>
                 @if ($departure->expected_return_at->isPast())<span class="badge b-retard">Horaire dépassé</span>@endif
             @endif
         </div>

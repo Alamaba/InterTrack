@@ -8,7 +8,7 @@
 @endphp
 <div class="hero">
     <div><div class="eyebrow">Départ personnel · à approuver</div><h1>Approuver <span>et signer</span></h1>
-    <p>{{ $name }} · {{ $departure->unitName() }} · retour prévu à {{ $departure->expected_return_at->format('H:i') }}</p></div>
+    <p>{{ $name }} · {{ $departure->unitName() }} · @if ($departure->planned_start_at)départ à {{ $departure->planned_start_at->format('H:i') }}, @endif retour prévu à {{ $departure->expected_return_at->format('H:i') }}</p></div>
 </div>
 
 <form method="post" action="{{ route('validations.approve', $departure) }}" class="stack" data-absence-sign data-signer="{{ mb_convert_case(mb_strtolower(auth()->user()->name), MB_CASE_TITLE) }}"

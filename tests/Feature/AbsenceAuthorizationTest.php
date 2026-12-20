@@ -36,6 +36,27 @@ class AbsenceAuthorizationTest extends TestCase
         ]);
     }
 
+    public function test_a_personal_request_can_ask_for_a_later_start(): void
+    {
+        $this->travelTo(now()->setTime(9, 0));
+        $agent = $this->user('fatouma');
+
+        $this->actingAs($agent)->post(route('departures.store'), [
+            'type' => 'personnel', 'reason' => 'Rendez-vous', 'planned_start_at' => now()->setTime(10, 0)->format('Y-m-d\TH:i'),
+            'expected_return_at' => now()->setTime(12, 0)->format('Y-m-d\TH:i'),
+        ])->assertSessionHasNoErrors();
+        $departure = $agent->openDeparture()->firstOrFail();
+        $this->assertSame('10:00', $departure->planned_start_at->format('H:i'));
+
+        $this->actingAs($this->user('chef.reseau'))->get(route('validations.index'))->assertSee('Départ à');
+
+        // Un départ après le retour est refusé.
+        $this->actingAs($this->user('hodan'))->post(route('departures.store'), [
+            'type' => 'personnel', 'reason' => 'Autre', 'planned_start_at' => now()->setTime(13, 0)->format('Y-m-d\TH:i'),
+            'expected_return_at' => now()->setTime(12, 0)->format('Y-m-d\TH:i'),
+        ])->assertSessionHasErrors('planned_start_at');
+    }
+
     public function test_the_sheet_exists_only_once_the_departure_is_approved(): void
     {
         $departure = $this->pending();

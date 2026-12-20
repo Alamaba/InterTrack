@@ -17,7 +17,7 @@ class Departure extends Model
     use WithinAuthority;
 
     protected $fillable = [
-        'user_id', 'service_id', 'section_id', 'type', 'status', 'destination', 'reason',
+        'user_id', 'service_id', 'section_id', 'type', 'status', 'destination', 'reason', 'planned_start_at',
         'departed_at', 'expected_return_at', 'returned_at', 'validated_by', 'validated_at', 'refusal_reason',
         'extended_minutes', 'extension_requested', 'extension_note', 'closed_by', 'late_notified_at', 'return_unconfirmed',
     ];
@@ -29,6 +29,7 @@ class Departure extends Model
         return [
             'type' => DepartureType::class,
             'status' => DepartureStatus::class,
+            'planned_start_at' => 'datetime',
             'departed_at' => 'datetime',
             'expected_return_at' => 'datetime',
             'returned_at' => 'datetime',

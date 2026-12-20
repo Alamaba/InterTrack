@@ -91,13 +91,20 @@ class DepartureController extends Controller
             'type' => ['required', Rule::enum(DepartureType::class)],
             'destination' => ['nullable', 'required_if:type,professionnel', 'string', 'max:150'],
             'reason' => ['required', 'string', 'max:500'],
+            'planned_start_at' => ['nullable', 'date', 'after_or_equal:'.now()->subMinutes(5)->format('Y-m-d H:i:s'), 'before:expected_return_at'],
             'expected_return_at' => ['required', 'date', 'after:now', 'before_or_equal:'.$closes->format('Y-m-d H:i:s')],
         ], [
             'destination.required_if' => 'Le lieu est obligatoire pour une intervention professionnelle.',
+            'planned_start_at.after_or_equal' => 'L\'heure de départ ne peut pas être passée.',
+            'planned_start_at.before' => 'Le départ doit précéder l\'heure de retour.',
             'expected_return_at.before_or_equal' => 'Le retour doit avoir lieu aujourd\'hui, au plus tard à '.$closes->format('H:i').'.',
         ]);
 
         $personal = $data['type'] === DepartureType::Personnel->value;
+        // L'heure de départ souhaitée n'a de sens que pour une demande à valider.
+        if (! $personal) {
+            $data['planned_start_at'] = null;
+        }
 
         $created = DB::transaction(function () use ($request, $data, $personal) {
             // Verrou sur l'utilisateur : un double clic ne doit pas créer deux départs.
